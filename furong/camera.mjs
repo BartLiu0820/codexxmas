@@ -15,6 +15,15 @@ export function viewSize(width,height){
   return {minSpan:portrait?(small?16.85:15.55):13.35,offset:small?-.31:portrait?-.12:0}
 }
 
+// The cover reserves space for the address and the wish. Keep this breakpoint
+// paired with card.css. Coordinates are fractions of the viewport from top left.
+export function cardView(width,height){
+  const aspect=width/height
+  return aspect>1.1
+    ? {x:.71,y:.5,span:Math.max(12.95,16/aspect)}
+    : {x:.5,y:.475,span:Math.max(height<680?22:20.4,8.9/aspect)}
+}
+
 export function approach(t){
   return 1-smooth(0,4.64,t)+smooth(19.36,24,t)
 }

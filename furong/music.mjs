@@ -3,7 +3,8 @@ import {makeChime} from './chime.mjs'
 // Keep "muted by choice" separate from "waiting for a browser gesture".
 export function makeMusic(song,button,getTime,running,notify){
  const chime=makeChime()
- let muted=false,blocked=false,busy=false,version=0
+ // Open quietly, including on browsers that allow autoplay.
+ let muted=false,blocked=true,busy=false,version=0
  song.volume=.84
  function labels(){
    const active=!muted&&!blocked
@@ -48,7 +49,6 @@ export function makeMusic(song,button,getTime,running,notify){
  function toggle(){
    muted=!muted&&!blocked
    blocked=false;sync(true)
-   notify(muted?'音乐和音效已关闭':'雪落蓉城　·　轻触奏响星光',1700)
  }
  return {sync,touch,toggle,time:()=>!song.paused&&song.readyState>=2&&!blocked&&!busy?song.currentTime%24:null}
 }

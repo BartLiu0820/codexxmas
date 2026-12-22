@@ -23,8 +23,14 @@ export function frame(t,width,height,control={}){
   const aim=shot?V(shot.x,shot.y,0):V(pan,4.97+y+(control.offset??0)+.095*sin(u*2),0)
   // Physically move through the foreground on the wide shot. Once at the
   // tree, use the lens to frame the detail without clipping nearby snow.
-  const span=shot?.span??max(control.minSpan??12.35,8.14/aspect)*scale/distance
+  const {cover=0,card}=control
+  const span=shot?.span??mix(max(control.minSpan??12.35,8.14/aspect),card?.span??0,cover)*scale/distance
   const cam=new T.PerspectiveCamera(2*Math.atan(span/42)*180/PI,aspect,.2,100)
+  // Shift the lens rather than rotating the tree or stretching the canvas.
+  if(cover){
+    cam.projectionMatrix.elements[8]=(1-2*card.x)*cover
+    cam.projectionMatrix.elements[9]=(2*card.y-1)*cover
+  }
   cam.position.copy(aim).add(V(0,shot?.eye??1.15+.47*sin(u)+pitch+.8*(distance-1),21*distance))
   cam.lookAt(aim);cam.updateMatrixWorld()
   let vp=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)

@@ -2,133 +2,74 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d1b">
-<title>蓉城星雪 · 成都圣诞树</title>
-<link rel="icon" href="data:,">
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{color-scheme:dark;--white:#fff8eb;--gold:#ffdb97;--pad:clamp(18px,3.4vw,54px)}
-body{margin:0;overflow:hidden;overscroll-behavior:none;user-select:none;color:var(--white);font:14px/1.4 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#080d1b;touch-action:none}
-#back,canvas{position:fixed;inset:0;width:100%;height:100%;display:block;object-fit:contain}
-#back{background:radial-gradient(ellipse at center,#1e2949,transparent 70%)}
-canvas{touch-action:none;cursor:grab;opacity:0;transition:opacity .18s}
-.ready canvas{opacity:1}.ready #back{visibility:hidden}
-canvas:active{cursor:grabbing}
-header,footer{position:fixed;display:flex;align-items:center;transition:opacity .8s,transform .8s;z-index:2;pointer-events:none}
-header{left:var(--pad);right:var(--pad);top:calc(env(safe-area-inset-top) + clamp(19px,4.7vh,48px));justify-content:space-between}
-header .actions{display:flex;gap:10px}
-.wordmark{display:flex;align-items:center;gap:12px}
-.wordmark svg{width:43px;height:43px;color:#ffe1a6;filter:drop-shadow(0 0 12px #fabc7540)}
-h1{margin:0;text-shadow:0 2px 9px #06091b,0 0 5px #06091b;font:500 clamp(18px,2vw,24px)/1.24 "Songti SC","Noto Serif SC","STSong",serif;letter-spacing:.23em}
-small{display:block;margin-top:6px;font:500 9px/1.2 Avenir,Arial,sans-serif;letter-spacing:.53em;color:#ffdfa8}
-button{color:inherit;font:inherit;cursor:pointer;pointer-events:auto;background:none;border:0;height:43px;min-width:43px;padding:0;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:24px;transition:color .25s,background .25s;letter-spacing:.06em}
-svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;fill:none;flex-shrink:0}
-header button,nav{border:1px solid #ffe6c52e;background:#0e162b80;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 3px 26px #0001}
-button[aria-pressed=true]{color:var(--gold)}
-button:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
-@media(hover:hover){button:hover{background:#ffffff1a;color:#ffe0a9}}
-footer{left:50%;bottom:calc(env(safe-area-inset-bottom) + clamp(18px,4vh,43px));transform:translateX(-50%);flex-direction:column;gap:15px;white-space:nowrap}
-nav{border-radius:34px;padding:4px;display:flex;align-items:center;gap:2px}
-nav button{padding:0 15px;font-size:13px}
-nav button.side{width:43px;padding:0}
-nav i{height:15px;width:1px;background:#fffffc26;margin:0 3px}
-#guide,#loading{color:#fff8e4bf;letter-spacing:.13em;text-shadow:0 1px 5px #000;font-size:12px}
-#guide{transition:opacity .7s} #guide.fade{opacity:0}
-#loading{position:fixed;left:50%;bottom:12vh;transform:translateX(-50%)}
-#sound.sounding path{animation:music .89s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
-#sound path:nth-child(2n){animation-delay:-.23s}#sound path:nth-child(3n){animation-delay:-.56s}
-@keyframes music{0%,100%{transform:scaleY(.45)}55%{transform:scaleY(1.1)}}
-#play .start,#play.still .pause{display:none}#play.still .start{display:block}
-body:not(.ready) footer,body:not(.ready) header .actions,.ready #loading{display:none}
-.idle header:not(:has(:focus-visible)),.idle footer:not(:has(:focus-visible)){opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s}
-.idle canvas{cursor:none}
-@media(max-width:600px){.wordmark{gap:8px}.wordmark svg{width:34px;height:34px}small{font-size:7px;margin-top:4px}header .actions{gap:7px}nav button{padding:0 10px;font-size:12px}nav i{margin:0}#guide{font-size:11px}}
-@media(max-height:540px){header{top:12px}footer{bottom:10px;gap:6px}#guide{display:none}.wordmark svg{width:32px;height:32px}h1{font-size:16px}small{font-size:7px}nav{padding:1px}nav button{font-size:12px;height:36px}}
-@media(min-width:930px) and (min-aspect-ratio:6/5){
-footer{left:var(--pad);transform:none;align-items:flex-start}
-#guide{margin-left:9px}
-}
-@media(max-width:929px) and (min-aspect-ratio:5/4){
-footer{left:18px;align-items:flex-start;transform:none}
-nav{gap:0}nav button{padding:0 9px}
-}
-@media(min-aspect-ratio:3/5) and (max-aspect-ratio:119/100){
-footer{bottom:calc(env(safe-area-inset-bottom) + 12px)}#guide{display:none}
-}
-body:not(.idle) header,body:not(.idle) footer{transition:opacity .24s}
-@media(max-width:350px){nav button{padding:0 7px}.wordmark{gap:6px}}
-
-#fx{pointer-events:none}
-#back{pointer-events:none}
-#back,canvas{height:100dvh}
-body{height:100vh;height:100dvh;-webkit-user-select:none;-webkit-touch-callout:none}
-button{min-width:46px;height:46px;touch-action:manipulation}
-nav button.side{width:46px}
-nav button:active,header button:active{background:#ffe3a324;transform:scale(.96)}
-header{left:calc(env(safe-area-inset-left,0px) + var(--pad));right:calc(env(safe-area-inset-right,0px) + var(--pad))}
-#unlock{display:none;position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + clamp(18px,4vh,43px) + 63px);font-size:12px;letter-spacing:.12em;color:#fff1ce;white-space:nowrap;text-shadow:0 1px 7px #050913;padding:0 14px;transition:color .2s}
-#unlock svg{height:16px;color:#ffda90;filter:drop-shadow(0 0 6px #ffbe7999)}
-.ready.needs-audio #unlock{display:flex}
-.needs-audio #guide{visibility:hidden}
-
-#sound[aria-pressed=false]::after{content:"";position:absolute;transform:rotate(45deg);width:23px;height:1.6px;background:currentColor;box-shadow:0 1px 0 #0f1b36}
-@media(max-width:600px){
- :root{--pad:clamp(13px,4.5vw,24px)}
- header{top:calc(env(safe-area-inset-top,0px) + clamp(12px,3vh,28px))}
- footer{bottom:calc(env(safe-area-inset-bottom,0px) + clamp(12px,2.65vh,22px));gap:12px}
- #unlock{bottom:calc(env(safe-area-inset-bottom,0px) + clamp(12px,2.65vh,22px) + 56px)}
- nav{padding:3px;gap:0}nav button{font-size:13px;padding:0 clamp(6px,2.8vw,14px)}
- nav svg{width:18px;height:18px}header .actions{gap:8px}
-}
-@media(max-width:350px){nav button{font-size:12px;gap:5px;padding:0 7px}small{letter-spacing:.44em}}
-@media(min-aspect-ratio:3/5) and (max-aspect-ratio:119/100){
- #unlock{bottom:calc(env(safe-area-inset-bottom,0px) + 66px)}
-}
-@media(orientation:landscape) and (min-aspect-ratio:6/5){
- #unlock,.idle #unlock{left:calc(env(safe-area-inset-left,0px) + var(--pad));transform:none}
- footer{left:calc(env(safe-area-inset-left,0px) + var(--pad))}
-}
-@media(orientation:landscape) and (max-height:540px){
- header{top:calc(8px + env(safe-area-inset-top,0px))}
- footer{bottom:calc(env(safe-area-inset-bottom,0px) + 9px);align-items:flex-start;transform:none}
- nav{display:grid;grid-template-columns:auto auto;gap:1px 4px;padding:3px;border-radius:24px}
- nav button{padding:0 9px;font-size:12px;gap:6px}
- nav i{display:none}#save{grid-row:2}#unlock{bottom:calc(env(safe-area-inset-bottom,0px) + 110px);font-size:11px;padding:0 5px;gap:4px}
-}
-@media(prefers-reduced-motion:reduce){*,*::after{transition:none!important;animation:none!important}}
-/* Avoid showing a closer poster immediately before the wide opening. */
-@media(max-width:599px),(any-pointer:coarse){
- body:not(.ready):not(.error) #back{visibility:hidden}
- body:not(.ready){background:radial-gradient(ellipse at center,#192441,#080d1b 70%)}
-}
-</style>
+<title>小林，圣诞快乐～</title>
+<meta name="description" content="愿你有热乎乎的冬天，也有亮闪闪的新一年。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23991b2c'/%3E%3Cpath fill='%23ffdf96' d='M16 2l3 10 11 4-11 3-3 11-3-11-11-3 11-4Z'/%3E%3C/svg%3E">
+<style>%%STYLE%%</style>
 </head>
-<body>
+<body class="cover">
+%%ART%%
 <img id="back" alt="" src="data:image/jpeg;base64,%%COVER%%">
-<canvas id="stage" aria-label="成都圣诞树，松枝间挂着芙蓉花和熊猫，太阳神鸟环绕树顶。左右拖动旋转，上下拖动移动视角，滚轮或双指缩放，轻点触发星光。"></canvas>
+<canvas id="stage" aria-label="成都的圣诞树，挂着芙蓉花和熊猫。拖动旋转，滚轮或双指缩放，轻点奏响星光。"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
+<main id="card">
+ <div class="frame" aria-hidden="true">
+  <svg class="tl" viewBox="-2 -2 66 66"><use href="#corner"/></svg>
+  <svg class="tr" viewBox="-2 -2 66 66"><use href="#corner"/></svg>
+  <svg class="bl" viewBox="-2 -2 66 66"><use href="#corner"/></svg>
+  <svg class="br" viewBox="-2 -2 66 66"><use href="#corner"/></svg>
+  <svg class="strings" viewBox="0 0 164 182"><use href="#pendants"/></svg>
+  <svg class="jewel" viewBox="-36 -12 72 24"><path d="M-30 0H-11M11 0H30" stroke="currentColor"/><use href="#spark"/><path d="M-21 0l4-3 4 3-4 3ZM21 0l-4-3-4 3 4 3Z"/></svg>
+ </div>
+ <div class="greeting">
+  <div class="headline">
+   <div class="script" lang="en">Merry Christmas<svg aria-hidden="true" viewBox="-16 -16 48 32"><use href="#spark"/><use href="#spark" transform="translate(14 -9) scale(.45)"/></svg></div>
+   <h1>小林，圣诞快乐～</h1>
+  </div>
+  <div class="divider" aria-hidden="true"><svg viewBox="-38 -18 76 30"><use href="#holly"/></svg></div>
+  <div class="wishes">
+   <p>愿你有热乎乎的冬天，<br>也有亮闪闪的新一年。</p>
+   <button id="open" class="seal" aria-haspopup="dialog" aria-controls="letter">
+    <svg viewBox="0 0 26 24" aria-hidden="true"><rect x="1.5" y="4" width="23" height="16" rx="2.5"/><path d="m3 6 10 7 10-7M3 18l6-5m14 5-6-5"/><path d="M13 17C5 12 11 8 13 11 15 8 21 12 13 17Z" fill="currentColor" stroke="#9b1d27" stroke-width="1.2"/></svg>
+    拆开圣诞信
+   </button>
+  </div>
+ </div>
+</main>
 <header>
-<div class="wordmark">
-<svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="21" stroke-width="1"/><g id="bird"><path d="M-3-13.8Q5-16 10-15Q13-14.5 12-10L11-7Q13-13 6-12Q0-12-3-13.8Z" stroke-width=".6" fill="currentColor"/></g><use href="#bird" transform="rotate(90)"/><use href="#bird" transform="rotate(180)"/><use href="#bird" transform="rotate(270)"/><path d="M0-11Q1-1 11 0Q1 1 0 11Q-1 1-11 0Q-1-1 0-11Z" fill="currentColor" stroke-width=".2"/></svg>
-<div><h1>蓉城星雪</h1><small>CHENGDU</small></div></div>
-<div class="actions">
-<button id="sound" title="音乐" aria-label="音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10v4"/><path d="M7.5 6v12"/><path d="M12 3v18"/><path d="M16.5 7v10"/><path d="M21 10v4"/></svg></button>
-<button id="full" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
-</div></header>
-<div id="loading" role="status">正在点亮松枝…</div><noscript><style>#loading{display:none}</style><p style="position:fixed;bottom:5%;width:100%;text-align:center">请用手机浏览器打开，体验音乐和互动</p></noscript>
-<button id="unlock" aria-label="轻触画面，开启音乐"><svg viewBox="0 0 24 24"><path d="M9 17V6l11-2v11M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/></svg>轻触画面，开启音乐</button>
+ <button id="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 3 12l7 7M4 12h17"/></svg>返回贺卡</button>
+ <button id="sound" title="开启音乐" aria-label="开启音乐" aria-pressed="false">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l11-2v11M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4" fill="currentColor"/><ellipse cx="17" cy="16" rx="3" ry="2.4" fill="currentColor"/></svg>
+ </button>
+ <button id="full" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</header>
+<div id="loading" role="status">正在点亮圣诞树…</div>
+<noscript><style>#loading,header,#open{display:none}#back{opacity:1}</style></noscript>
+<div id="guide" role="status"></div>
 <footer>
-<div id="guide" role="status">左右拖动旋转　·　滚轮缩放</div>
-<nav aria-label="动画控制">
-<button id="play" class="side" title="暂停" aria-label="暂停"><svg class="pause" viewBox="0 0 24 24" stroke-width="2.6"><path d="M8 5v14M16 5v14"/></svg><svg class="start" viewBox="0 0 24 24"><path d="M7 4 20 12 7 20Z"/></svg></button>
-<i></i>
-<button id="auto" aria-pressed="true" title="开关镜头推进，恢复初始视角"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg>自动运镜</button>
-<button id="wish" title="点亮太阳神鸟"><svg viewBox="0 0 24 24"><path d="M10 4Q11 12 18 13Q11 14 10 22Q9 14 2 13Q9 12 10 4ZM19 2v6M16 5h6"/></svg>许愿</button>
-<i></i>
-<button id="save" class="side" aria-label="保存当前画面" title="保存当前画面"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
-</nav>
+ <nav aria-label="圣诞树互动">
+  <button id="play" class="side" title="暂停" aria-label="暂停"><svg class="pause" viewBox="0 0 24 24" stroke-width="2.6"><path d="M8 5v14M16 5v14"/></svg><svg class="start" viewBox="0 0 24 24"><path d="M7 4 20 12 7 20Z"/></svg></button>
+  <i></i>
+  <button id="auto" aria-pressed="false" title="切换自动运镜和全景"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg>自动运镜</button>
+  <button id="wish" title="点亮太阳神鸟"><svg viewBox="0 0 24 24"><path d="M10 4Q11 12 18 13Q11 14 10 22Q9 14 2 13Q9 12 10 4ZM19 2v6M16 5h6"/></svg>许愿</button>
+  <i></i>
+  <button id="save" class="side" aria-label="保存圣诞树画面" title="保存圣诞树画面"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+ </nav>
 </footer>
+<dialog id="letter" aria-labelledby="dear">
+ <div class="paper">
+  <button id="close" title="收起信纸" aria-label="收起信纸" autofocus><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  <svg class="postmark" viewBox="0 0 116 78" aria-hidden="true"><use href="#post"/></svg>
+  <h2 id="dear">小林，</h2>
+  <p>成都的雪有点难等，<br>就先在这里，给你下一场。</p>
+  <p>看到那只系红围巾的熊猫了吗？<br>我托它给你留了树顶那颗星星。</p>
+  <p>今晚，这颗星星只听你的愿望。</p>
+  <div class="divider" aria-hidden="true"><svg viewBox="-38 -18 76 30"><use href="#holly"/></svg></div>
+  <button id="makeWish" class="seal"><svg viewBox="-14 -14 28 28" aria-hidden="true"><use href="#spark"/><use href="#spark" transform="translate(8 -7) scale(.45)"/></svg>许个愿</button>
+ </div>
+</dialog>
 <audio preload="auto" playsinline id="song" loop src="data:audio/mpeg;base64,%%SONG%%"></audio>
 <script>%%APP%%</script>
 </body></html>

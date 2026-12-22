@@ -1,29 +1,27 @@
-# 蓉城星雪 · Chengdu Christmas
+# 小林，圣诞快乐～
 
-一棵可以用指尖奏响的成都圣诞树。松枝间挂着芙蓉和戴红围巾的熊猫，金色光带从树下盘旋而上。点一下「许愿」，松针散成星尘，树顶的太阳神鸟随琴声展开。
+愿你有热乎乎的冬天，也有亮闪闪的新一年。
 
-[下载单文件互动页](https://raw.githubusercontent.com/BartLiu0820/codexxmas/main/index.html) · [下载竖屏短片《星光落定》](https://raw.githubusercontent.com/BartLiu0820/codexxmas/main/media/chengdu-christmas.mp4) · [查看高清封面](media/cover.jpg)
+用浏览器打开 [index.html](index.html) 就能读到这张圣诞贺卡。网页内嵌了音乐、手写英文字体和三维场景，可以单独发送、离线打开。手机聊天应用的文件预览可能无法运行互动内容，下载后用浏览器打开即可。
 
-<p align="center">
-  <a href="media/chengdu-christmas.mp4"><img src="media/cover.jpg" width="310" alt="金色太阳神鸟围绕树顶，熊猫悬挂在芙蓉和星光之间"></a>
-</p>
+## 读信与许愿
 
-## 体验互动页
-
-手机端从雪夜远景开场。镜头穿过前景飘雪，在第 4 秒左右接近全景，第 8 秒移至熊猫挂饰。金色神鸟展开后，镜头逐渐退回初始位置，24 秒循环播放。
-
-将根目录的 [index.html](index.html) 保存到电脑，用浏览器打开。音乐、场景和着色器都已内嵌，可以离线运行。若浏览器限制自动播放，轻触画面即可开启音乐。
+封面从安静的雪夜开始。轻触画面或点「拆开圣诞信」开启音乐。在信末点「许个愿」，金色的太阳神鸟会在树顶展开。此时就可以自由拖动、缩放，祝福淡出后仍会停留在互动场景。自动运镜默认关闭，开启后随时拖动即可接管镜头。点左上角「返回贺卡」可以再次读信。
 
 | 操作 | 效果 |
 | --- | --- |
 | 轻触画面 | 星光、芙蓉、雪晶依次绽放，触点位置改变钟琴音高 |
-| 单指拖动 | 左右旋转树身，上下调整取景 |
-| 双指缩放或滚动鼠标滚轮 | 靠近松针和挂饰 |
+| 单指拖动 | 左右旋转树身，进入全景后还可以上下调整取景 |
+| 双指缩放或滚动鼠标滚轮 | 从贺卡进入互动场景，靠近松针和挂饰 |
 | 许愿 | 奏出三个音符，点亮树顶的太阳神鸟 |
-| 自动运镜 | 在全景和自动镜头之间切换 |
-| 声波与相机按钮 | 切换配乐和触点音效，或保存不含控件的画面 |
+| 自动运镜 | 许愿后可开启 24 秒循环镜头，近看熊猫挂饰 |
+| 音符与相机按钮 | 切换配乐和触点音效，或保存不含控件的圣诞树画面 |
 
-三维场景使用 WebGL 2。不支持时页面会切换到轻量飘雪模式，保留触点特效、音乐和缩放。系统开启减少动态效果时，页面从暂停状态开始。
+三维场景使用 WebGL 2。不支持时页面会切换到轻量飘雪模式，支持拖动平移、缩放、触点特效和音乐。系统开启减少动态效果时，页面从暂停状态开始。
+
+### 静态部署
+
+仓库根目录的 `index.html` 是打包好的完整贺卡。将它随部署分支提交并推送，静态站点以仓库根目录为发布目录即可，无需运行构建命令。`exports/` 是本地导出目录，默认由 Git 忽略。
 
 ### 手机扫码预览
 
@@ -42,7 +40,7 @@ npm run build
 node integration-test.mjs
 ```
 
-生成的网页位于 `exports/index.html`。要更新仓库根目录的网页，在 `furong` 下运行 `OUT=.. npm run build`。测试会检查手机画幅下的推进和首尾衔接，并用模拟触摸事件和音频接口检查自动播放、轻触解锁、拖动、缩放、静音和切换到后台等情形。
+生成的网页位于 `exports/index.html`。要更新仓库根目录的网页，在 `furong` 下运行 `OUT=.. npm run build`。测试会检查横竖屏取景、拆信、许愿、返回、自动运镜循环、音乐启动、拖动缩放、静音和切换到后台等情形。
 
 ## 渲染短片
 
@@ -68,6 +66,7 @@ MOBILE=1 DPR=2 node job.mjs 780 1688 4 .58 0 4 8
 
 | 文件 | 内容 |
 | --- | --- |
+| [app.html](furong/app.html) · [card.css](furong/card.css) · [card-art.svg](furong/card-art.svg) | 祝福和信件、横竖屏与打印排版、挂饰和邮戳 |
 | [scene.mjs](furong/scene.mjs) · [panda.mjs](furong/panda.mjs) · [shaders.mjs](furong/shaders.mjs) | 程序化松针、挂饰、材质、粒子和灯光 |
 | [camera.mjs](furong/camera.mjs) | 手机端的远景、镜头推进、循环衔接和手势接管 |
 | [app.mjs](furong/app.mjs) · [webgl.mjs](furong/webgl.mjs) · [lite.mjs](furong/lite.mjs) | 手势、实时三维渲染和轻量模式 |
@@ -77,4 +76,4 @@ MOBILE=1 DPR=2 node job.mjs 780 1688 4 .58 0 4 8
 
 仓库已包含构建网页和渲染视频所需的音频。若需重新生成短片音轨，可安装 NumPy 后在根目录运行 `python3 furong-audio/ending.py`。可选的 `mix.py` 用于从本地原曲重新混音，另需原始 `take-B.wav` 和带 libmp3lame 的 FFmpeg。原曲文件未包含在仓库中。
 
-本项目使用 Three.js，详见 [Three.js 许可](THREE-LICENSE.txt)。
+本项目使用 [Three.js](THREE-LICENSE.txt) 和 [Great Vibes 手写字体](furong/type/Great-Vibes-LICENSE.txt)，两份许可均包含在单文件贺卡中。

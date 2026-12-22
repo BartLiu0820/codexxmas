@@ -1,4 +1,3 @@
-import {approach} from './camera.mjs'
 // The projection below is used only when 3D graphics aren't available.
 // Retain the still rendered from the model, plus live snow, taps and music.
 export function snowfall(stage,poster){
@@ -20,19 +19,25 @@ export function snowfall(stage,poster){
    mask.fillStyle=gradient;mask.fillRect(0,0,pw0,ph0)
  }
  const tau=2*Math.PI
- let base
+ let base,lastCenter
  function render(t,c){
    const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio,2,Math.sqrt(1380000/w/h))
    const width=Math.round(w*d),height=Math.round(h*d)
+   const {card,cover}=c
+   const center=w*(.5+(card.x-.5)*cover)
    if(!base||canvas.width!==width||canvas.height!==height){
      canvas.width=width;canvas.height=height
      ctx.setTransform(d,0,0,d,0,0)
-     base=ctx.createRadialGradient(w/2,h*.4,0,w/2,h*.4,Math.max(h/2,w*.5))
-     base.addColorStop(0,'#1d2d53');base.addColorStop(.75,'#10172b');base.addColorStop(1,'#090d1c')
+     base=null
+   }
+   if(!base||center!==lastCenter){
+     lastCenter=center
+     base=ctx.createRadialGradient(center,h*.4,0,center,h*.4,h*.8)
+     base.addColorStop(0,'#1b2548');base.addColorStop(.5,'#10172b');base.addColorStop(1,'#090d1c')
    }
    ctx.fillStyle=base;ctx.fillRect(0,0,w,h)
-   const ph=Math.min(h,w*2.08)*c.zoom/(c.liteIntro?1+.48*approach(t):1),pw=ph*9/16
-   const left=(w-pw)/2,top=(h-ph)/2+ph*c.lift/15
+   const ph=(Math.min(h,w*2.08)*(1-cover)+h*14.8/card.span*cover)*c.zoom,pw=ph*9/16
+   const left=center-pw/2+c.slide*pw,top=h*(.5+(card.y-.5)*cover)-ph/2+ph*c.lift/15
    ctx.drawImage(tile,left,top,pw,ph)
    for(const [a,b,z] of flakes){
      const u=t/24*tau
@@ -42,7 +47,7 @@ export function snowfall(stage,poster){
      if(c.magic>0){
        const q=1-c.magic,r=(.035+.22*z)*ph*(1-Math.exp(-6*q))
        ctx.fillStyle='rgba(255,217,140,'+c.magic+')'
-       ctx.beginPath();ctx.arc(w/2+r*Math.cos(tau*a),top+ph*(.19+.27*q*q)+r*Math.sin(tau*a),.54+z,0,tau);ctx.fill()
+       ctx.beginPath();ctx.arc(left+pw/2+r*Math.cos(tau*a),top+ph*(.19+.27*q*q)+r*Math.sin(tau*a),.54+z,0,tau);ctx.fill()
      }
    }
  }

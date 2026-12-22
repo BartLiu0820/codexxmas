@@ -55,6 +55,9 @@ float noise(vec2 p){
 void main(){
  vec2 st=(uv-.5)*res/density;
  vec2 base=(uVP*vec4(0.,0.,0.,1.)).xy/(uVP*vec4(0.,0.,0.,1.)).w*res*.5/density;
+ // The reflection and pool of light follow the cover's off-axis lens.
+ float shift=-(uVP[2].x)*res.x*.5/density;
+ st.x-=shift;base.x-=shift;
  float pull=smoothstep(21.,31.1,eye.z);
  // Ground and clouds stay anchored to the tree as the phone camera advances.
  st*=eye.z/21.;base*=eye.z/21.;
