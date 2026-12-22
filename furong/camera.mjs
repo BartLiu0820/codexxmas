@@ -58,5 +58,15 @@ export function camera(t,c={}){
   const y=(c.lift??0)+close*(.13-offset+.50*Math.tanh((t-8)*.9))
   const pan=.11*close*Math.sin((t-8)*.9)+(c.pan??0)
   const pitch=-1.6*close+(c.orbit??0)
-  return {scale,base,close,gust,distance,y,pan,pitch}
+  // Orbit the existing focus on the trunk. Preserve the lens and radius so
+  // a vertical drag changes perspective without shifting or zooming the tree.
+  const aimY=4.97+y+offset+.095*Math.sin(u*2)
+  const rise=1.15+.47*Math.sin(u)+pitch+.8*(distance-1)
+  const depth=21*distance,radius=Math.hypot(rise,depth)
+  const resting=Math.atan2(rise,depth)
+  // Keep the eye above the snow even when zoomed in on a low ornament.
+  const low=Math.max(-Math.PI/18,Math.asin((1.1-aimY)/radius))
+  const angle=Math.max(low,Math.min(Math.PI/6,resting+(c.tilt??0)))
+  return {scale,base,close,gust,distance,y,pan,pitch,aimY,tilt:angle-resting,
+    eyeY:radius*Math.sin(angle),eyeZ:radius*Math.cos(angle)}
 }

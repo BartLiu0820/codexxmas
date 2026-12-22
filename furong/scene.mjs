@@ -14,11 +14,11 @@ export function frame(t,width,height,control={}){
   const {turn=0,magic=0,auto=1,shot}=control
   // Manual viewing holds the camera pose while snow, sparkles and music run.
   const u=(control.viewTime??t)*tau/24,aspect=width/height
-  const {close,gust,distance,scale,y,pan,pitch}=camera(t,control)
+  const {close,gust,distance,scale,aimY,pan,eyeY,eyeZ}=camera(t,control)
   const spin=shot?.yaw??u-.41*(sin(u-2.094395)+.8660254)+turn
   const glint=max(magic,auto*smooth(14.9,18,t)*smooth(22.9,18.1,t))
   const chime=max(magic,auto*Math.exp(-((t-18)**2)/.26))
-  const aim=shot?V(shot.x,shot.y,0):V(pan,4.97+y+(control.offset??0)+.095*sin(u*2),0)
+  const aim=shot?V(shot.x,shot.y,0):V(pan,aimY,0)
   // Physically move through the foreground on the wide shot. Once at the
   // tree, use the lens to frame the detail without clipping nearby snow.
   const {cover=0,card}=control
@@ -29,7 +29,7 @@ export function frame(t,width,height,control={}){
     cam.projectionMatrix.elements[8]=(1-2*card.x)*cover
     cam.projectionMatrix.elements[9]=(2*card.y-1)*cover
   }
-  cam.position.copy(aim).add(V(0,shot?.eye??1.15+.47*sin(u)+pitch+.8*(distance-1),21*distance))
+  cam.position.copy(aim).add(V(0,shot?.eye??eyeY,shot?21*distance:eyeZ))
   cam.lookAt(aim);cam.updateMatrixWorld()
   let vp=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
   return Float32Array.from([...vp.elements,...cam.matrixWorldInverse.elements,...new T.Matrix4().makeRotationY(spin).elements,

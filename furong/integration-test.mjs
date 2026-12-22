@@ -10,6 +10,17 @@ function treeSize(t,width,height,options){
  const m=frame(t,width,height,options)
  return screenY(m,0)-screenY(m,10.14)
 }
+// Intersect the central line of sight with the trunk (z=0) using the
+// rendered projection, independently of the camera controls.
+const pivot=m=>-m[13]/m[5]
+const radius=m=>Math.hypot(m[61]-pivot(m),m[62])
+const elevation=m=>Math.atan2(m[61]-pivot(m),m[62])
+function checkOrbit(reference,adjusted){
+ assert(Math.abs(pivot(reference)-pivot(adjusted))<.00001,'tilt keeps the trunk pivot')
+ assert(Math.abs(radius(reference)-radius(adjusted))<.00001,'tilt preserves the viewing distance')
+ assert(adjusted[61]>=1.0999,'tilt stays above the snow')
+ assert(elevation(adjusted)>=-Math.PI/18-.00001&&elevation(adjusted)<=Math.PI/6+.00001)
+}
 for(const [w,h] of [[320,568],[390,844],[430,932],[844,390]]){
  const options={...viewSize(w,h),mobile:phoneView(w,h,true)}
  const opening=treeSize(0,w,h,options)
@@ -31,15 +42,27 @@ for(const [w,h] of [[320,568],[390,844],[430,932],[768,1024],[844,390],[1440,900
  const card=cardView(w,h)
  const size=viewSize(w,h),span=Math.max(size.minSpan,8.14*h/w)
  for(let t=0;t<24;t+=.25){
-  const m=frame(t,w,h,{...viewSize(w,h),card,cover:1,auto:0})
-  const center=(1+m[12]/m[15])/2
-  assert(Math.abs(center-(w/h>1.1?.71:.5))<.001)
-  assert(screenY(m,10.14)>(w/h>1.1?.06:.18),'top of tree clears the title')
-  assert(screenY(m,0)<(w/h>1.1?.92:.75),'trunk clears the wishes')
+  for(const tilt of [-1,0,1]){
+   const m=frame(t,w,h,{...size,card,cover:1,auto:0,tilt})
+   const center=(1+m[12]/m[15])/2
+   assert(Math.abs(center-(w/h>1.1?.71:.5))<.001)
+   assert(screenY(m,10.14)>(w/h>1.1?.06:.18),'top of tree clears the title')
+   assert(screenY(m,0)<(w/h>1.1?.92:.75),'trunk clears the wishes')
+  }
   for(const zoom of [.64,1,1.5,2,3,4.9]){
    const opts={...size,auto:0,zoom,mobile:w<900}
    const low=frame(t,w,h,{...opts,lift:limitLift(-100,zoom,span,size.offset)})
    const high=frame(t,w,h,{...opts,lift:limitLift(100,zoom,span,size.offset)})
+   checkOrbit(low,frame(t,w,h,{...opts,lift:limitLift(-100,zoom,span,size.offset),tilt:-4}))
+   checkOrbit(high,frame(t,w,h,{...opts,lift:limitLift(100,zoom,span,size.offset),tilt:4}))
+   if(zoom===1){
+    const ref=frame(t,w,h,opts)
+    for(const tilt of [-4,4]){
+     const edge=frame(t,w,h,{...opts,tilt})
+     checkOrbit(ref,edge)
+     assert(screenY(edge,10.14)>.04&&screenY(edge,0)<.96,'full tree at either tilt limit')
+    }
+   }
    assert(low[61]>1.5,'camera stays above ground')
    assert(screenY(low,0)>.5+Math.min(.37,3.9*zoom/span),'ground remains at the bottom')
    assert(screenY(high,10.14)<.5-Math.min(.37,3.9*zoom/span),'sky does not fill the frame')
@@ -203,7 +226,11 @@ function drag(dx,dy){
  send('down',120,320);send('move',120+dx,320+dy);send('up',120+dx,320+dy);frames(25)
 }
 drag(78,0);assert(renders.at(-1).turn>afterWish.turn+.65,'horizontal rotation')
-drag(0,70);assert(renders.at(-1).lift>afterWish.lift+.6,'vertical framing')
+const projection=()=>{const c=renders.at(-1);return frame(c.t,innerWidth,innerHeight,c)}
+const level=projection()
+drag(0,70)
+assert(elevation(projection())>elevation(level)+.1,'dragging down looks from above')
+checkOrbit(level,projection())
 send('down',100,422);send('down',200,422,2);send('move',250,422,2)
 send('up',250,422,2);send('up',100,422);frames(45)
 assert(Math.abs(renders.at(-1).zoom-1.5)<.005,'pinch after wish')
@@ -223,14 +250,21 @@ const key=key=>events.keydown({key,target:stage})
 for(const k of ['ArrowDown','ArrowRight','+','-','0']){key(k);frames(2);checkTour()}
 auto.onclick();frames(1)
 assert.equal(auto['aria-pressed'],'false');assert.equal(renders.at(-1).auto,0)
-key('0');frames(90);drag(0,-2000)
-assert(renders.at(-1).lift>-.5,'full view limits downward movement')
-for(let i=0;i<12;i++)key('+')
-frames(90);drag(0,-2500)
-assert(renders.at(-1).lift< -3,'close-up can reach lower ornaments')
+key('0');frames(120)
+const reset=projection()
+drag(0,-2000)
+const below=projection()
+checkOrbit(reset,below)
+assert(elevation(below)<-.1,'dragging up looks from below')
+drag(0,48);assert(elevation(projection())>elevation(below)+.04,'reversing responds immediately')
 for(let i=0;i<40;i++)key('ArrowDown')
-frames(90)
-assert(renders.at(-1).lift> -3.5)
+frames(90);checkOrbit(reset,projection())
+assert(elevation(projection())>.5,'keyboard also changes the viewing angle')
+for(let i=0;i<12;i++)stage.onwheel({deltaY:-130,deltaMode:0,clientY:710,preventDefault(){}})
+frames(100)
+const detail=projection()
+assert(pivot(detail)<2,'off-centre zoom still reaches the lower ornaments')
+drag(0,-2500);checkOrbit(detail,projection())
 G.innerWidth=844;G.innerHeight=390;events.resize();frames(1)
 for(let i=0;i<12;i++)stage.onwheel({deltaY:130,deltaMode:0,clientY:388,preventDefault(){}})
 frames(90)
@@ -245,4 +279,4 @@ auto.onclick();wish.onclick();frames(90);drag(0,-1600);frames(24*60)
 assert.equal(auto['aria-pressed'],'false','explicit stop persists across wishes and loops')
 let audible=makeMusic(song,sound,()=>12,()=>true,()=>{});song.paused=true;audible.sync();await Promise.resolve()
 assert(song.paused);audible.sync(true);await Promise.resolve();assert.equal(audible.time(),12)
-console.log('PASS • uninterrupted tour, button-only stop, pose continuity, zoom-aware drag bounds, resize, cover, letter, wish, 24s loop, pinch, wheel, keyboard, audio and touch FX')
+console.log('PASS • tree-centred orbit, ground clearance, uninterrupted tour, button-only stop, pose continuity, zoom-aware drag bounds, resize, cover, letter, wish, 24s loop, pinch, wheel, keyboard, audio and touch FX')

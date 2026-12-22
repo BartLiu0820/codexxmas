@@ -9,8 +9,8 @@ const letter=by('letter'),openLetter=by('open'),home=by('home')
 const clamp=(a,b,x)=>Math.max(a,Math.min(b,x))
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 let lite=false,scene,playing=!reduced,cover=true,cinema=!reduced,seconds=0,prev=0
-let turn=0,zoom=1,lift=0,slide=0,hold=0,gift=50,changes=1
-const state={pan:0,orbit:0,turn:0,lift:0,slide:0,zoom:1,auto:0,breeze:0,magic:0,cover:1}
+let turn=0,tilt=0,zoom=1,lift=0,slide=0,hold=0,gift=50,changes=1
+const state={pan:0,orbit:0,turn:0,tilt:0,lift:0,slide:0,zoom:1,auto:0,breeze:0,magic:0,cover:1}
 const touchScreen=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
 function verticalSpan(){
  return lite?15*innerHeight/Math.min(innerHeight,innerWidth*2.08):Math.max(state.minSpan,8.14*innerHeight/innerWidth)
@@ -63,7 +63,7 @@ function notify(s,t=2700,blessing=false){
    guide.classList.remove('blessing')
    if(blessing&&showHint){
      showHint=false
-     const drag=lite?'拖动平移':'左右拖动旋转 · 上下移动'
+     const drag=lite?'拖动平移':'左右旋转 · 上下俯仰'
      notify(cinema?'轻触点亮星光 · 点「停止运镜」固定视角':drag+' · '+(touchScreen?'双指缩放':'滚轮缩放'),4000)
    }else guide.classList.add('fade')
  },t)
@@ -91,8 +91,18 @@ function tourLens(){
 function adjustView(){
  hold=1.4;changes=1
 }
+function verticalDrag(delta){
+ if(lite){
+   if(!cover)lift=boundLift(lift+delta*12/zoom)
+   return
+ }
+ // Limit the input as well as the rendered pose so reversing at an edge
+ // responds immediately. Slow down when looking at a close-up.
+ const speed=1.55*Math.min(1,Math.sqrt(camera(seconds,state).scale))
+ tilt=camera(seconds,{...state,tilt:tilt+delta*speed}).tilt
+}
 function overview(){
- zoom=1;lift=0;slide=0;turn=0;hold=0;changes=1
+ zoom=1;lift=0;slide=0;turn=0;tilt=0;hold=0;changes=1
  state.pan=state.orbit=0
 }
 function resumeView(){
@@ -139,7 +149,7 @@ function director(){
    zoom=state.zoom*lens.zoom
    lift=boundLift(state.lift+lens.y)
    state.zoom=zoom;state.lift=lift
-   turn=state.turn;slide=state.slide
+   turn=state.turn;tilt=state.tilt;slide=state.slide
    state.pan=lens.pan;state.orbit=lens.pitch
    cinema=false;state.auto=0;state.viewTime=seconds
    changes=1
@@ -152,7 +162,7 @@ function wish(){
  showCard(false)
  if(!playing){playing=true;prev=0;labels()}
  // Give the star a full-tree shot, without changing the user's camera choice.
- slide=0;zoom=1;lift=0;state.pan=state.orbit=0
+ slide=0;zoom=1;lift=0;tilt=0;state.pan=state.orbit=0
  const star=lite ? .5-.31*Math.min(1,innerWidth*2.08/innerHeight) :
    .5-(4.55-state.offset)/verticalSpan()
  sparkle(innerWidth*.5,innerHeight*star,3)
@@ -195,7 +205,7 @@ stage.addEventListener('pointermove',e=>{
    adjustView()
    if(!lite)turn+=dx*5/Math.min(innerWidth,innerHeight)
    else if(!cover)slide=boundSlide(slide+dx/(Math.min(innerHeight,innerWidth*2.08)*zoom*9/16))
-   if(!cover)lift=boundLift(lift+dy/innerHeight*12/zoom)
+   if(dy)verticalDrag(dy/innerHeight)
  }
 })
 function up(e){
@@ -260,7 +270,7 @@ addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!cover){home.click();return}
  if(e.key===' '){e.preventDefault();toggle()}
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){adjustView();turn+=e.key==='ArrowRight'?.22:-.22}
- if(!cover&&(e.key==='ArrowDown'||e.key==='ArrowUp')){adjustView();lift=boundLift(lift+(e.key==='ArrowUp'?.38:-.38))}
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){adjustView();verticalDrag(e.key==='ArrowDown'?.04:-.04)}
  if(e.key==='+'||e.key==='=')magnify(1.2,innerHeight/2)
  if(e.key==='-')magnify(.84,innerHeight/2)
  if(e.key==='0')overview()
@@ -315,10 +325,10 @@ function tick(now){
      hold=Math.max(0,hold-dt)
      if(!hold){
        const decay=Math.exp(-step*3)
-       zoom=1+(zoom-1)*decay;lift*=decay;slide*=decay
+       zoom=1+(zoom-1)*decay;lift*=decay;slide*=decay;tilt*=decay
      }
    }
-   for(const [k,v] of [['turn',turn],['lift',lift],['zoom',zoom],['slide',slide]])state[k]+=(v-state[k])*blend
+   for(const [k,v] of [['turn',turn],['tilt',tilt],['lift',lift],['zoom',zoom],['slide',slide]])state[k]+=(v-state[k])*blend
    // Apply limits to the combined framing, including a moving close-up.
    const lens=cinema&&!cover?tourLens():{zoom:1,y:0}
    const visibleZoom=boundZoom(state.zoom*lens.zoom)
