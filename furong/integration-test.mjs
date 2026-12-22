@@ -1,4 +1,4 @@
-import {camera,cardView,viewSize,phoneView} from './camera.mjs'
+import {camera,cardView,viewSize,phoneView,limitLift,liteZoom} from './camera.mjs'
 import {frame} from './scene.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -29,19 +29,29 @@ assert.equal(camera(0,{mobile:false}).distance,1)
 assert.equal(camera(0,{mobile:true,auto:0}).distance,1)
 for(const [w,h] of [[320,568],[390,844],[430,932],[768,1024],[844,390],[1440,900]]){
  const card=cardView(w,h)
+ const size=viewSize(w,h),span=Math.max(size.minSpan,8.14*h/w)
  for(let t=0;t<24;t+=.25){
   const m=frame(t,w,h,{...viewSize(w,h),card,cover:1,auto:0})
   const center=(1+m[12]/m[15])/2
   assert(Math.abs(center-(w/h>1.1?.71:.5))<.001)
   assert(screenY(m,10.14)>(w/h>1.1?.06:.18),'top of tree clears the title')
   assert(screenY(m,0)<(w/h>1.1?.92:.75),'trunk clears the wishes')
+  for(const zoom of [.64,1,1.5,2,3,4.9]){
+   const opts={...size,auto:0,zoom,mobile:w<900}
+   const low=frame(t,w,h,{...opts,lift:limitLift(-100,zoom,span,size.offset)})
+   const high=frame(t,w,h,{...opts,lift:limitLift(100,zoom,span,size.offset)})
+   assert(low[61]>1.5,'camera stays above ground')
+   assert(screenY(low,0)>.5+Math.min(.37,3.9*zoom/span),'ground remains at the bottom')
+   assert(screenY(high,10.14)<.5-Math.min(.37,3.9*zoom/span),'sky does not fill the frame')
+  }
  }
 }
 const G=globalThis
-Object.assign(G,{camera,cardView,viewSize,phoneView})
+Object.assign(G,{camera,cardView,viewSize,phoneView,limitLift,liteZoom})
 G.document={body:{classList:{toggle(k,val){this[k]=val},add(){},remove(){}}},hidden:false,addEventListener(k,f){this[k]=f},getElementById(id){return buttons[id]}}
 G.window=G
-G.innerWidth=390;G.innerHeight=844;G.matchMedia=()=>({matches:false});G.addEventListener=()=>{}
+const events={}
+G.innerWidth=390;G.innerHeight=844;G.matchMedia=()=>({matches:false});G.addEventListener=(key,fn)=>{events[key]=fn}
 let update,now=performance.now()
 G.requestAnimationFrame=f=>update=f
 // Advance the idle controls and blessing timers on the same clock as the scene.
@@ -61,10 +71,10 @@ G.AudioContext=class {
  createOscillator(){return {frequency:{},connect(){},start(){notes++},stop(){}}}
 }
 function el(){return {classList:{toggle(){},add(){},remove(){}},style:{},addEventListener(k,f){this['on'+k]=f},setAttribute(k,v){this[k]=String(v)},getAttribute(k){return this[k]},setPointerCapture(){},focus(){},showModal(){this.open=true},close(){this.open=false}}}
-let buttons=Object.fromEntries('stage guide song sound play auto full wish fx home open close letter makeWish save loading'.split(' ').map(k=>[k,el()]))
+let buttons=Object.fromEntries('stage guide song sound play auto autoLabel full wish fx home open close letter makeWish save loading'.split(' ').map(k=>[k,el()]))
 const {stage,sound,song,play,auto,wish,letter}=buttons
 Object.assign(song,{paused:true,currentTime:0,readyState:4,play(){plays++;if(!allowed)return Promise.reject({name:'NotAllowedError'});this.paused=false;this.onplaying();return Promise.resolve()},pause(){this.paused=true;this.onpause()}})
-G.display=()=>({render(t,c){renders.push({...c})},reduce(){}})
+G.display=()=>({render(t,c){renders.push({...c,t})},reduce(){}})
 G.makeTouchFX=()=>({burst(...args){taps.push(args)},clear(){}})
 G.makeMusic=makeMusic
 const s=fs.readFileSync('app.mjs','utf8').replace(/^import .*$/gm,'')
@@ -94,20 +104,41 @@ assert(!document.body.classList['needs-audio']);assert(!song.paused);assert.equa
 assert.equal(notes,9)
 tap(44,334);tap(252,691)
 assert.deepEqual(taps.map(t=>t[2]),[0,1,2])
+// Hold a wide view for the greeting, then start the tour with no extra click.
+buttons.open.onclick();buttons.makeWish.onclick();frames(180)
+assert.equal(auto['aria-pressed'],'true');assert.equal(buttons.autoLabel.textContent,'停止运镜')
+assert.equal(renders.at(-1).auto,0)
+frames(270);assert(renders.at(-1).auto>.99)
+song.currentTime=8;frames(10)
+const pose=()=>{const c=renders.at(-1);return frame(c.t,390,844,c).slice(0,48)}
+const closeUp=pose()
+const matchesCloseUp=()=>{
+ const current=pose()
+ return closeUp.every((v,i)=>Math.abs(v-current[i])<.0001)
+}
+auto.onclick();frames(1)
+assert.equal(auto['aria-pressed'],'false')
+assert(matchesCloseUp(),'stop holds the current close-up')
+song.currentTime=19;frames(120)
+assert(matchesCloseUp(),'stopped camera stays fixed while music advances')
+auto.onclick();frames(90);assert(renders.at(-1).auto>.99)
+buttons.home.onclick();frames(120);assert(renders.at(-1).auto<.001)
+const beforePinch=taps.length
+assert.equal(beforePinch,4)
 const startView=camera(song.currentTime,renders.at(-1))
 const initial=treeSize(song.currentTime,390,844,renders.at(-1))
 send('down',50,160);send('down',150,160,2);send('move',250,160,2);send('up',250,160,2);send('up',50,160);frames(45)
-assert.equal(taps.length,3);assert.equal(auto['aria-pressed'],'false');const pinched=treeSize(song.currentTime,390,844,renders.at(-1))
+assert.equal(taps.length,beforePinch);assert.equal(auto['aria-pressed'],'false');const pinched=treeSize(song.currentTime,390,844,renders.at(-1))
 const endView=camera(song.currentTime,renders.at(-1))
 const scaleRatio=cardView(390,844).span/Math.max(viewSize(390,844).minSpan,8.14*844/390)
 assert(Math.abs(startView.scale*scaleRatio/endView.scale-2)<.005,'pinch starts at the cover framing')
 // The off-centre pinch translates the camera upward, changing projected height slightly.
 assert(Math.abs(pinched/initial-2)<.06,'off-centre pinch framing')
 send('down',100,200);send('move',164,201);send('up',164,201);frames(20)
-assert.equal(taps.length,3);assert(renders.at(-1).turn>.7)
-send('down',100,300);send('cancel',100,300);assert.equal(taps.length,3)
+assert.equal(taps.length,beforePinch);assert(renders.at(-1).turn>.7)
+send('down',100,300);send('cancel',100,300);assert.equal(taps.length,beforePinch)
 sound.onclick();assert(song.paused);let c=notes
-tap(128,146);wish.onclick();assert.equal(notes,c);assert(song.paused);assert.equal(taps.length,5)
+tap(128,146);wish.onclick();assert.equal(notes,c);assert(song.paused);assert.equal(taps.length,beforePinch+2)
 sound.onclick();await Promise.resolve();assert(!song.paused)
 play.onclick();assert(song.paused);play.onclick();await Promise.resolve();assert(!song.paused)
 document.hidden=true;document.visibilitychange();assert(song.paused)
@@ -129,7 +160,7 @@ function drag(dx,dy){
  send('down',120,320);send('move',120+dx,320+dy);send('up',120+dx,320+dy);frames(25)
 }
 drag(78,0);assert(renders.at(-1).turn>afterWish.turn+.65,'horizontal rotation')
-drag(0,70);assert(renders.at(-1).lift>afterWish.lift+.9,'vertical framing')
+drag(0,70);assert(renders.at(-1).lift>afterWish.lift+.6,'vertical framing')
 send('down',100,422);send('down',200,422,2);send('move',250,422,2)
 send('up',250,422,2);send('up',100,422);frames(45)
 assert(Math.abs(renders.at(-1).zoom-1.5)<.005,'pinch after wish')
@@ -141,9 +172,25 @@ assert.equal(auto['aria-pressed'],'true');assert(renders.at(-1).auto>.99)
 drag(-78,0)
 assert.equal(auto['aria-pressed'],'false');assert.equal(renders.at(-1).auto,0)
 assert.equal(taps.length,tapCount,'drag and zoom must not trigger taps')
+const key=key=>events.keydown({key,target:stage})
+key('0');frames(90);drag(0,-2000)
+assert(renders.at(-1).lift>-.5,'full view limits downward movement')
+for(let i=0;i<12;i++)key('+')
+frames(90);drag(0,-2500)
+assert(renders.at(-1).lift< -3,'close-up can reach lower ornaments')
+for(let i=0;i<40;i++)key('ArrowDown')
+frames(90)
+assert(renders.at(-1).lift> -3.5)
+G.innerWidth=844;G.innerHeight=390;events.resize();frames(1)
+for(let i=0;i<12;i++)stage.onwheel({deltaY:130,deltaMode:0,clientY:388,preventDefault(){}})
+frames(90)
+for(const c of renders.slice(-91)){
+ assert(c.lift>=limitLift(-100,c.zoom,c.minSpan,c.offset),'zoom out clamps each frame')
+}
+auto.onclick();wish.onclick();frames(90);drag(0,-1600)
 frames(24*60)
 assert.equal(renders.at(-1).cover,0);assert.equal(document.body.classList.cover,false)
 assert(!letter.open);assert.equal(auto['aria-pressed'],'false')
 let audible=makeMusic(song,sound,()=>12,()=>true,()=>{});song.paused=true;audible.sync();await Promise.resolve()
 assert(song.paused);audible.sync(true);await Promise.resolve();assert.equal(audible.time(),12)
-console.log('PASS • cover framing, letter, wish, return, 24s loop, post-wish drag, pinch, wheel, camera takeover, quiet start, blocked audio recovery, 3 FX, pitch, cancel, mute, resume and screen visibility')
+console.log('PASS • default tour, manual stop, pose continuity, zoom-aware drag bounds, resize, cover, letter, wish, 24s loop, pinch, wheel, camera takeover, audio and touch FX')

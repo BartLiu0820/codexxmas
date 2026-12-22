@@ -15,7 +15,8 @@ const r=(a,b)=>a+(b-a)*random(),pick=a=>a[(random()*a.length)|0]
 const Z=9.52
 export function frame(t,width,height,control={}){
   const {turn=0,magic=0,auto=1,shot}=control
-  const u=t*tau/24,aspect=width/height
+  // Manual viewing holds the camera pose while snow, sparkles and music run.
+  const u=(control.viewTime??t)*tau/24,aspect=width/height
   const {close,gust,distance,scale,y,pan,pitch}=camera(t,control)
   const spin=shot?.yaw??u-.41*(sin(u-2.094395)+.8660254)+turn
   const glint=max(magic,auto*smooth(14.9,18,t)*smooth(22.9,18.1,t))
@@ -35,7 +36,7 @@ export function frame(t,width,height,control={}){
   cam.lookAt(aim);cam.updateMatrixWorld()
   let vp=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
   return Float32Array.from([...vp.elements,...cam.matrixWorldInverse.elements,...new T.Matrix4().makeRotationY(spin).elements,
-    t,u,width,height, shot?.focus??close, gust,glint,chime, height/span,spin,auto,magic,cam.position.x,cam.position.y,cam.position.z,0])
+    t,t*tau/24,width,height, shot?.focus??close, gust,glint,chime, height/span,spin,auto,magic,cam.position.x,cam.position.y,cam.position.z,0])
 }
 class Stream{
  constructor(stride){this.stride=stride;this.ar=new Float32Array(4096*stride);this.n=0}

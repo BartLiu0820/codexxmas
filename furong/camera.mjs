@@ -24,13 +24,26 @@ export function cardView(width,height){
     : {x:.5,y:.475,span:Math.max(height<680?22:20.4,8.9/aspect)}
 }
 
+// The tree runs from y=0 to y=10.14. In a wide shot keep the aim near
+// the middle. As the visible height shrinks, allow travel along the tree
+// while keeping the ground and the crown near the edges of a close-up.
+export function limitLift(value,zoom,span,offset=0){
+  const margin=Math.max(1.25,Math.min(4.4,.42*span/zoom))
+  const center=4.97+offset
+  return Math.max(margin-center,Math.min(10.14-margin-center,value))
+}
+
+export function liteZoom(t,auto){
+  return 1+.44*auto*Math.sin(t*Math.PI/24)**2
+}
+
 export function approach(t){
   return 1-smooth(0,4.64,t)+smooth(19.36,24,t)
 }
 
 export function camera(t,c={}){
   const {auto=1,mobile=false,zoom=1,offset=0}=c
-  const u=t*Math.PI/12
+  const u=(c.viewTime??t)*Math.PI/12
   const gust=Math.max(c.breeze??0,auto*smooth(11.8,13.95,t)*smooth(16.7,14,t))
   const close=auto*smooth(3.2,7.9,t)*smooth(12.8,8.35,t)
   const back=mobile?auto*approach(t):0

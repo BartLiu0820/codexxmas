@@ -1,3 +1,4 @@
+import {liteZoom} from './camera.mjs'
 // The projection below is used only when 3D graphics aren't available.
 // Retain the still rendered from the model, plus live snow, taps and music.
 export function snowfall(stage,poster){
@@ -36,7 +37,7 @@ export function snowfall(stage,poster){
      base.addColorStop(0,'#1b2548');base.addColorStop(.5,'#10172b');base.addColorStop(1,'#090d1c')
    }
    ctx.fillStyle=base;ctx.fillRect(0,0,w,h)
-   const ph=(Math.min(h,w*2.08)*(1-cover)+h*14.8/card.span*cover)*c.zoom,pw=ph*9/16
+   const ph=(Math.min(h,w*2.08)*(1-cover)+h*14.8/card.span*cover)*c.zoom*liteZoom(t,c.auto),pw=ph*9/16
    const left=center-pw/2+c.slide*pw,top=h*(.5+(card.y-.5)*cover)-ph/2+ph*c.lift/15
    ctx.drawImage(tile,left,top,pw,ph)
    for(const [a,b,z] of flakes){
