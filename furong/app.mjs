@@ -15,6 +15,9 @@ const touchScreen=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouch
 function verticalSpan(){
  return lite?15*innerHeight/Math.min(innerHeight,innerWidth*2.08):Math.max(state.minSpan,8.14*innerHeight/innerWidth)
 }
+function boundZoom(value){
+ return clamp(state.mobile ? .64 : .84,4.9,value)
+}
 function boundLift(value,z=zoom){
  return limitLift(value,z,verticalSpan(),lite?0:state.offset)
 }
@@ -61,7 +64,7 @@ function notify(s,t=2700,blessing=false){
    if(blessing&&showHint){
      showHint=false
      const drag=lite?'拖动平移':'左右拖动旋转 · 上下移动'
-     notify(drag+' · '+(touchScreen?'双指缩放':'滚轮缩放'),4000)
+     notify(cinema?'轻触点亮星光 · 点「停止运镜」固定视角':drag+' · '+(touchScreen?'双指缩放':'滚轮缩放'),4000)
    }else guide.classList.add('fade')
  },t)
  reveal()
@@ -78,25 +81,15 @@ function labels(){
 function toggle(){
  playing=!playing;prev=0;reveal();labels();music.sync(true);changes=1
 }
-function manual(){
- showHint=false
- if(cinema&&!cover){
-   if(lite){
-     zoom=state.zoom*liteZoom(seconds,state.auto)
-   }else{
-     const view=camera(seconds,state)
-     // Match the lens even during the automatic gust, which adds a pullback.
-     zoom=camera(seconds,{auto:0,breeze:state.breeze}).base/view.scale
-     lift=boundLift(view.y)
-     turn=state.turn
-     state.pan=view.pan;state.orbit=view.pitch
-   }
-   cinema=false;state.auto=0
-   state.viewTime=seconds
-   state.zoom=zoom;state.lift=lift
-   labels();guide.classList.add('fade')
- }
- changes=1
+// The tour keeps running underneath the user's framing adjustments.
+function tourLens(){
+ if(lite)return {zoom:liteZoom(seconds,state.auto),y:0,pan:0,pitch:0}
+ const {scale,y,pan,pitch}=camera(seconds,{...state,zoom:1,lift:0})
+ const base=camera(seconds,{auto:0,breeze:state.breeze}).base
+ return {zoom:base/scale,y,pan,pitch}
+}
+function adjustView(){
+ hold=1.4;changes=1
 }
 function overview(){
  zoom=1;lift=0;slide=0;turn=0;hold=0;changes=1
@@ -139,8 +132,19 @@ home.onclick=()=>{
  openLetter.focus({preventScroll:true})
 }
 function director(){
- if(cinema)manual()
- else {cinema=true;resumeView();labels()}
+ if(cover)return
+ if(cinema){
+   // Only this button can stop the tour. Hold the exact visible pose.
+   const lens=tourLens()
+   zoom=state.zoom*lens.zoom
+   lift=boundLift(state.lift+lens.y)
+   state.zoom=zoom;state.lift=lift
+   turn=state.turn;slide=state.slide
+   state.pan=lens.pan;state.orbit=lens.pitch
+   cinema=false;state.auto=0;state.viewTime=seconds
+   changes=1
+ }else {cinema=true;resumeView()}
+ labels()
  notify(cinema?'已开启自动运镜':'已停止运镜，可以自由拖动')
 }
 function wish(){
@@ -157,16 +161,18 @@ function wish(){
 function magnify(factor,where){
  const span=verticalSpan(),fromCard=cover
  if(fromCard)showCard(false)
- manual()
+ adjustView()
  if(fromCard){
    // Carry the cover's apparent tree size into the zoomable full view.
    zoom=span/state.card.span*(lite?14.8/15:1)
  }
- const old=zoom
- zoom=clamp(state.mobile ? .64 : .84,4.9,zoom*factor)
- lift=boundLift(lift+(.5-where/innerHeight)*span*(1/old-1/zoom))
+ const lens=cinema?tourLens().zoom:1
+ const old=zoom*lens
+ const next=boundZoom(old*factor)
+ zoom=next/lens
+ lift=boundLift(lift+(.5-where/innerHeight)*span*(1/old-1/next),next)
  slide=boundSlide(slide)
- if(zoom<=1.03)lift=0
+ if(next<=1.03)lift=0
 }
 let pointerMoved=false,firstX=0,firstY=0
 const measure=()=>{const [a,b]=[...fingers.values()];return b?Math.hypot(a.x-b.x,a.y-b.y):0}
@@ -182,16 +188,15 @@ stage.addEventListener('pointermove',e=>{
  a.x=e.clientX;a.y=e.clientY
  if(Math.hypot(e.clientX-firstX,e.clientY-firstY)>(e.pointerType==='touch'?10:5))pointerMoved=true
  if(!pointerMoved)return
- manual()
  if(d>4){
    const [p,q]=[...fingers.values()]
    magnify(measure()/d,(p.y+q.y)*.5)
  }else{
+   adjustView()
    if(!lite)turn+=dx*5/Math.min(innerWidth,innerHeight)
    else if(!cover)slide=boundSlide(slide+dx/(Math.min(innerHeight,innerWidth*2.08)*zoom*9/16))
    if(!cover)lift=boundLift(lift+dy/innerHeight*12/zoom)
  }
- hold=1.85
 })
 function up(e){
  if(!fingers.delete(e.pointerId))return
@@ -205,7 +210,7 @@ stage.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType)tap(innerWidt
 stage.addEventListener('wheel',e=>{
  e.preventDefault()
  magnify(Math.exp(-clamp(-130,130,e.deltaY*(e.deltaMode===1?15:1))*(e.ctrlKey?.013:.00165)),e.clientY)
- hold=1.4;reveal()
+ reveal()
 },{passive:false})
 by('wish').onclick=wish;auto.onclick=director;play.onclick=toggle
 sound.onclick=()=>{
@@ -254,11 +259,11 @@ addEventListener('keydown',e=>{
  if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return
  if(e.key==='Escape'&&!cover){home.click();return}
  if(e.key===' '){e.preventDefault();toggle()}
- if(e.key==='ArrowRight'||e.key==='ArrowLeft'){manual();turn+=e.key==='ArrowRight'?.22:-.22;hold=2}
- if(!cover&&(e.key==='ArrowDown'||e.key==='ArrowUp')){manual();lift=boundLift(lift+(e.key==='ArrowUp'?.38:-.38))}
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){adjustView();turn+=e.key==='ArrowRight'?.22:-.22}
+ if(!cover&&(e.key==='ArrowDown'||e.key==='ArrowUp')){adjustView();lift=boundLift(lift+(e.key==='ArrowUp'?.38:-.38))}
  if(e.key==='+'||e.key==='=')magnify(1.2,innerHeight/2)
  if(e.key==='-')magnify(.84,innerHeight/2)
- if(e.key==='0'){manual();overview()}
+ if(e.key==='0')overview()
  if(e.key==='Enter')cover?openLetter.click():wish()
  if(e.key==='m')sound.click()
  if(e.key==='f')full.click()
@@ -292,12 +297,7 @@ function tick(now){
  if(document.hidden){requestAnimationFrame(tick);return}
  const step=Math.min(dt,.075),blend=1-Math.exp(-step*9)
  if(playing){
-   const t=seconds
    seconds=music.time()??(seconds+dt)%24
-   if(cover&&(hold>0||fingers.size)){
-    const v=spin(seconds)-spin(t)
-    turn-=Math.atan2(Math.sin(v),Math.cos(v));hold=Math.max(0,hold-dt)
-   }
    gift+=dt
    state.breeze=gift<3.65?.93*Math.sin(Math.PI*gift/3.65)**2:0
    state.magic=gift<4.72&&gift>1.14?Math.max(.002,1-(gift-1.14)/3.58):0
@@ -310,10 +310,21 @@ function tick(now){
    // A manual stop during the wish cancels the tour immediately and persistently.
    const tour=cinema&&!cover?clamp(0,1,(gift-4.72)/1.5):0
    state.auto+=(tour-state.auto)*blend*.64
+   // Ease temporary framing back to the tour without undoing tree rotation.
+   if(cinema&&!cover&&!fingers.size){
+     hold=Math.max(0,hold-dt)
+     if(!hold){
+       const decay=Math.exp(-step*3)
+       zoom=1+(zoom-1)*decay;lift*=decay;slide*=decay
+     }
+   }
    for(const [k,v] of [['turn',turn],['lift',lift],['zoom',zoom],['slide',slide]])state[k]+=(v-state[k])*blend
-   // A fast zoom-out or a screen rotation can tighten the bounds mid-gesture.
-   state.lift=boundLift(state.lift,state.zoom)
-   if(lite)state.slide=boundSlide(state.slide,state.zoom)
+   // Apply limits to the combined framing, including a moving close-up.
+   const lens=cinema&&!cover?tourLens():{zoom:1,y:0}
+   const visibleZoom=boundZoom(state.zoom*lens.zoom)
+   state.zoom=visibleZoom/lens.zoom
+   state.lift=boundLift(state.lift+lens.y,visibleZoom)-lens.y
+   if(lite)state.slide=boundSlide(state.slide,visibleZoom)
    scene.render(seconds,state)
    changes=Math.max(0,changes-dt)
  }

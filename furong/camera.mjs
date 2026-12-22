@@ -1,5 +1,5 @@
 // The phone starts further back in the snow, on the same curve as the end
-// of the 24-second loop. Zooming by hand can take over at any point.
+// of the 24-second loop. Gestures can adjust framing throughout the tour.
 const smooth=(a,b,t)=>{
   const v=Math.min(1,Math.max(0,(t-a)/(b-a)))
   return v*v*(3-2*v)
