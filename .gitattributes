@@ -1,0 +1,5 @@
+/index.html linguist-generated=true -diff
+*.jpg binary
+*.mp3 binary
+*.mp4 binary
+*.wav binary

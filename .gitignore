@@ -1,0 +1,13 @@
+.DS_Store
+node_modules/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.log
+/exports/
+/furong/job.bin
+/furong/render
+/furong/*.rgba
+/furong/wall-*.png
+/furong-audio/take-*.wav

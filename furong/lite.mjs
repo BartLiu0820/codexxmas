@@ -1,0 +1,44 @@
+// The projection below is used only when 3D graphics aren't available.
+// Retain the still rendered from the model, plus live snow, taps and music.
+export function snowfall(stage,poster){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+ canvas.style.pointerEvents='none'
+ stage.before(canvas)
+ stage.style.opacity=0
+ const flakes=Array.from({length:180},()=>[Math.random(),Math.random(),Math.random()])
+ const tau=2*Math.PI
+ let base
+ function render(t,c){
+   const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio,2,Math.sqrt(1380000/w/h))
+   const width=Math.round(w*d),height=Math.round(h*d)
+   if(!base||canvas.width!==width||canvas.height!==height){
+     canvas.width=width;canvas.height=height
+     ctx.setTransform(d,0,0,d,0,0)
+     base=ctx.createRadialGradient(w/2,h*.4,0,w/2,h*.4,Math.max(h/2,w*.5))
+     base.addColorStop(0,'#202e50');base.addColorStop(1,'#090d1c')
+   }
+   ctx.fillStyle=base;ctx.fillRect(0,0,w,h)
+   const ph=Math.min(h,w*2.08)*c.zoom,pw=ph*9/16
+   const left=(w-pw)/2,top=(h-ph)/2+ph*c.lift/15
+   ctx.drawImage(poster,left,top,pw,ph)
+   // Match the edges of the vertical render to wider screens.
+   for(const edge of [0,1]){
+     const x=left+pw*edge,s=edge?-1:1
+     const fade=ctx.createLinearGradient(x,0,x+s*.09*pw,0)
+     fade.addColorStop(0,'#111a32');fade.addColorStop(1,'#111a3200')
+     ctx.fillStyle=fade;ctx.fillRect(x,top,s*.09*pw,ph)
+   }
+   for(const [a,b,z] of flakes){
+     const u=t/24*tau
+     const x=w*a+11*Math.cos(a*8+2*u),y=h*((b+t/24*(z>.5?2:1))%1)
+     ctx.fillStyle='rgba(212,236,255,'+(.35+.28*Math.cos(u*4+z*32))+')'
+     ctx.beginPath();ctx.arc(x,y,.38+z*z*1.45,0,tau);ctx.fill()
+     if(c.magic>0){
+       const q=1-c.magic,r=(.035+.22*z)*ph*(1-Math.exp(-6*q))
+       ctx.fillStyle='rgba(255,217,140,'+c.magic+')'
+       ctx.beginPath();ctx.arc(w/2+r*Math.cos(tau*a),top+ph*(.19+.27*q*q)+r*Math.sin(tau*a),.54+z,0,tau);ctx.fill()
+     }
+   }
+ }
+ return {render,canvas,reduce(){}}
+}

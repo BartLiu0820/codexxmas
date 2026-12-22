@@ -1,0 +1,8 @@
+{
+  "name":"furong",
+  "private":true,
+  "version":"1.0.0",
+  "type":"module",
+  "scripts":{"build":"node bundle.mjs","preview":"node job.mjs 720 1280 4 1 0 8 17.6 19.3"},
+  "dependencies":{"esbuild":"0.25.12","three":"0.180.0"}
+}
