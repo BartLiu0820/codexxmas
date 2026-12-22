@@ -1,8 +1,9 @@
+import {phoneView} from './camera.mjs'
 import {makeWorld,frame} from './scene.mjs'
 export function display(canvas){
  const g=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance',depth:false})
  if(!g)throw Error('WebGL 2')
- const phone=innerWidth<600||(matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0)&&Math.min(innerWidth,innerHeight)<1000
+ const phone=phoneView(innerWidth,innerHeight,matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0)
  const half=g.getExtension('EXT_color_buffer_float')||g.getExtension('EXT_color_buffer_half_float')
  const format=half?g.RGBA16F:g.RGBA8
  const samples=g.getInternalformatParameter(g.RENDERBUFFER,format,g.SAMPLES)
@@ -33,7 +34,7 @@ export function display(canvas){
    }
    return {prog,matrices,touch:g.getUniformLocation(prog,'uTouch'),vao,target,blend,depth,mode:[g.TRIANGLES,g.POINTS,g.LINES][mode],n:idx.length||(stride?data.length/stride:3),indexed:idx.length>0}
  }
- const passes=makeWorld(phone?.58:1).map(compile)
+ const passes=makeWorld(phone?.58:1,phone).map(compile)
  let W=0,H=0,quality=1,resources=[],targets=[],draw
  const resource=(kind)=>{const x=g['create'+kind]();resources.push([kind,x]);return x}
  function resize(){

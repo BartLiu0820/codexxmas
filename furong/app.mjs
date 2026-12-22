@@ -1,3 +1,4 @@
+import {camera,approach,viewSize,phoneView} from './camera.mjs'
 import {snowfall} from './lite.mjs'
 import {makeMusic} from './music.mjs'
 import {makeTouchFX} from './touch-fx.mjs'
@@ -8,18 +9,16 @@ const clamp=(a,b,x)=>Math.max(a,Math.min(b,x))
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 let lite=false,scene,playing=!reduced,cinema=!reduced,seconds=0,prev=0
 let turn=0,zoom=1,lift=0,hold=0,gift=50,changes=1,autoWeight=cinema?1:0
-const state={turn:0,lift:0,zoom:1,auto:autoWeight,breeze:0,magic:0}
+const state={pan:0,orbit:0,turn:0,lift:0,zoom:1,auto:autoWeight,breeze:0,magic:0}
+const touchScreen=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
 function fitScreen(){
- const portrait=innerHeight>=innerWidth
- const small=portrait&&innerHeight<710
- state.minSpan=portrait?(small?16.85:15.55):13.35
- state.offset=small?-.31:portrait?-.12:0
+ Object.assign(state,viewSize(innerWidth,innerHeight))
+ state.mobile=phoneView(innerWidth,innerHeight,touchScreen)
 }
 fitScreen()
 const fingers=new Map()
 const fx=makeTouchFX(by('fx'))
 const music=makeMusic(song,sound,()=>seconds,()=>playing,notify)
-const touchScreen=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
 let tapIndex=0
 function sparkle(x,y,k){
  const u=x/innerWidth,v=y/innerHeight
@@ -52,14 +51,18 @@ function toggle(){
  playing=!playing;prev=0;reveal();labels();music.sync(true);changes=1
 }
 function manual(){
- if(lite){changes=1;return}
+ if(lite){
+   if(state.liteIntro){
+     zoom=state.zoom=state.zoom/(1+.48*approach(seconds))
+     state.liteIntro=false
+   }
+   changes=1;return
+ }
  if(cinema){
-   const t=seconds,u=t*Math.PI/12
-   const smooth=(a,b,x)=>{x=clamp(0,1,(x-a)/(b-a));return x*x*(3-2*x)}
-   const near=state.auto*smooth(3.2,7.9,t)*smooth(12.8,8.35,t)
-   const span=1+.025*Math.sin(3*u)
-   zoom=state.zoom*span/(span*(1-near)+.322*near)
-   lift=state.lift+near*(.13-state.offset+.5*Math.tanh((t-8)*.9))
+   const view=camera(seconds,state)
+   zoom=view.base/view.scale
+   lift=view.y
+   state.pan=view.pan;state.orbit=view.pitch
    cinema=false;autoWeight=state.auto=0
    state.zoom=zoom;state.lift=lift
    labels();guide.classList.add('fade')
@@ -75,8 +78,13 @@ function director(){
 function wish(){
  if(!playing){playing=true;prev=0;labels()}
  const span=Math.max(state.minSpan,8.14*innerHeight/innerWidth)
- sparkle(innerWidth*.5,innerHeight*(.5-4.55/span),3)
- if(zoom>1.15||Math.abs(lift)>.3||state.auto>.05&&seconds>1&&seconds<13){
+ const view=camera(seconds,state)
+ const star=lite ? .5-.31*Math.min(1,innerWidth*2.08/innerHeight)*state.zoom/(state.liteIntro?1+.48*approach(seconds):1) :
+   clamp(.12,.88,.5-(4.55-state.offset-view.y)/(span*view.scale))
+ sparkle(innerWidth*.5,innerHeight*star,3)
+ if(cinema&&state.mobile&&view.scale>=.95&&seconds<4.2){
+   manual()
+ }else if(zoom>1.15||Math.abs(lift)>.3||state.auto>.05&&seconds>1&&seconds<13){
    cinema=false;zoom=1;lift=0;labels()
  }
  gift=0;reveal();guide.classList.add('fade')
@@ -84,7 +92,7 @@ function wish(){
 function magnify(factor,where){
  manual()
  const old=zoom
- zoom=clamp(.84,4.9,zoom*factor)
+ zoom=clamp(state.mobile ? .64 : .84,4.9,zoom*factor)
  const span=Math.max(state.minSpan,8.14*innerHeight/innerWidth)
  lift=clamp(-4.7,4.8,lift+(.5-where/innerHeight)*span*(1/old-1/zoom))
  if(zoom<=1.03)lift=0
@@ -210,6 +218,7 @@ function tick(now){
  if(playing||changes>0){
    autoWeight+=((cinema?1:0)-autoWeight)*blend*.64
    state.auto=autoWeight
+   state.orbit*=1-blend;state.pan*=1-blend
    for(const [k,v] of [['turn',turn],['lift',lift],['zoom',zoom]])state[k]+=(v-state[k])*blend
    scene.render(seconds,state)
    changes=Math.max(0,changes-dt)
@@ -230,7 +239,7 @@ async function start(){
      scene.render(0,state)
    }catch(error){
      console.warn('使用轻量飘雪模式',error)
-     lite=true;cinema=false;autoWeight=state.auto=0;auto.style.display='none'
+     lite=true;state.liteIntro=state.mobile&&!reduced;cinema=false;autoWeight=state.auto=0;auto.style.display='none'
      stage.setAttribute('aria-label','成都圣诞树飘雪，轻触播放音符和星光，双指缩放')
      const poster=by('back')
      if(!poster.complete)await poster.decode()

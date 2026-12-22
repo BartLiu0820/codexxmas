@@ -1,3 +1,4 @@
+import {approach} from './camera.mjs'
 // The projection below is used only when 3D graphics aren't available.
 // Retain the still rendered from the model, plus live snow, taps and music.
 export function snowfall(stage,poster){
@@ -6,6 +7,18 @@ export function snowfall(stage,poster){
  stage.before(canvas)
  stage.style.opacity=0
  const flakes=Array.from({length:180},()=>[Math.random(),Math.random(),Math.random()])
+ // Feather the edges once so the backdrop continues into the extra sky.
+ const tile=document.createElement('canvas')
+ const pw0=tile.width=poster.naturalWidth,ph0=tile.height=poster.naturalHeight
+ const mask=tile.getContext('2d')
+ mask.drawImage(poster,0,0)
+ mask.globalCompositeOperation='destination-in'
+ for(const [x,y] of [[pw0,0],[0,ph0]]){
+   const gradient=mask.createLinearGradient(0,0,x,y)
+   gradient.addColorStop(0,'transparent');gradient.addColorStop(.09,'black')
+   gradient.addColorStop(.91,'black');gradient.addColorStop(1,'transparent')
+   mask.fillStyle=gradient;mask.fillRect(0,0,pw0,ph0)
+ }
  const tau=2*Math.PI
  let base
  function render(t,c){
@@ -15,19 +28,12 @@ export function snowfall(stage,poster){
      canvas.width=width;canvas.height=height
      ctx.setTransform(d,0,0,d,0,0)
      base=ctx.createRadialGradient(w/2,h*.4,0,w/2,h*.4,Math.max(h/2,w*.5))
-     base.addColorStop(0,'#202e50');base.addColorStop(1,'#090d1c')
+     base.addColorStop(0,'#1d2d53');base.addColorStop(.75,'#10172b');base.addColorStop(1,'#090d1c')
    }
    ctx.fillStyle=base;ctx.fillRect(0,0,w,h)
-   const ph=Math.min(h,w*2.08)*c.zoom,pw=ph*9/16
+   const ph=Math.min(h,w*2.08)*c.zoom/(c.liteIntro?1+.48*approach(t):1),pw=ph*9/16
    const left=(w-pw)/2,top=(h-ph)/2+ph*c.lift/15
-   ctx.drawImage(poster,left,top,pw,ph)
-   // Match the edges of the vertical render to wider screens.
-   for(const edge of [0,1]){
-     const x=left+pw*edge,s=edge?-1:1
-     const fade=ctx.createLinearGradient(x,0,x+s*.09*pw,0)
-     fade.addColorStop(0,'#111a32');fade.addColorStop(1,'#111a3200')
-     ctx.fillStyle=fade;ctx.fillRect(x,top,s*.09*pw,ph)
-   }
+   ctx.drawImage(tile,left,top,pw,ph)
    for(const [a,b,z] of flakes){
      const u=t/24*tau
      const x=w*a+11*Math.cos(a*8+2*u),y=h*((b+t/24*(z>.5?2:1))%1)

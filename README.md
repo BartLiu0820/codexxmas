@@ -10,6 +10,8 @@
 
 ## 体验互动页
 
+手机端从雪夜远景开场。镜头穿过前景飘雪，在第 4 秒左右接近全景，第 8 秒移至熊猫挂饰。金色神鸟展开后，镜头逐渐退回初始位置，24 秒循环播放。
+
 将根目录的 [index.html](index.html) 保存到电脑，用浏览器打开。音乐、场景和着色器都已内嵌，可以离线运行。若浏览器限制自动播放，轻触画面即可开启音乐。
 
 | 操作 | 效果 |
@@ -40,7 +42,7 @@ npm run build
 node integration-test.mjs
 ```
 
-生成的网页位于 `exports/index.html`。要更新仓库根目录的网页，在 `furong` 下运行 `OUT=.. npm run build`。测试使用模拟触摸事件和音频接口，覆盖自动播放、轻触解锁、拖动、缩放、静音和切换到后台等情形。
+生成的网页位于 `exports/index.html`。要更新仓库根目录的网页，在 `furong` 下运行 `OUT=.. npm run build`。测试会检查手机画幅下的推进和首尾衔接，并用模拟触摸事件和音频接口检查自动播放、轻触解锁、拖动、缩放、静音和切换到后台等情形。
 
 ## 渲染短片
 
@@ -55,11 +57,19 @@ sh encode.sh douyin
 
 成片输出到 `exports/`。设置 `FFMPEG` 可以指定 FFmpeg 的可执行文件路径。将 `douyin` 换成 `tall` 或 `wide` 可获得 24 秒循环版。渲染任务共用 `job.bin`，请依次运行。
 
+离线预览手机版的 3 个取景点时，可在编译后执行以下命令。这里按 390 × 844 的视口和 2 倍像素密度渲染，镜头使用互动时间线。
+
+```sh
+MOBILE=1 DPR=2 node job.mjs 780 1688 4 .58 0 4 8
+./render job.bin | ffmpeg -f rawvideo -s 780x1688 -pix_fmt rgba -i - -vf vflip wall-%d.png
+```
+
 ## 项目结构
 
 | 文件 | 内容 |
 | --- | --- |
 | [scene.mjs](furong/scene.mjs) · [panda.mjs](furong/panda.mjs) · [shaders.mjs](furong/shaders.mjs) | 程序化松针、挂饰、材质、粒子和灯光 |
+| [camera.mjs](furong/camera.mjs) | 手机端的远景、镜头推进、循环衔接和手势接管 |
 | [app.mjs](furong/app.mjs) · [webgl.mjs](furong/webgl.mjs) · [lite.mjs](furong/lite.mjs) | 手势、实时三维渲染和轻量模式 |
 | [touch-fx.mjs](furong/touch-fx.mjs) · [chime.mjs](furong/chime.mjs) · [music.mjs](furong/music.mjs) | 触点动画、实时钟琴和配乐同步 |
 | [short.mjs](furong/short.mjs) · [render.cpp](furong/render.cpp) | 短片分镜、收尾时间线和离线渲染 |

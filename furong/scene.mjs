@@ -1,3 +1,4 @@
+import {camera} from './camera.mjs'
 import * as T from 'three'
 import {panda} from './panda.mjs'
 import * as S from './shaders.mjs'
@@ -13,18 +14,18 @@ function random(){let n=seed=seed+0x6D2B79F5|0;n=Math.imul(n^n>>>15,1|n);n^=n+Ma
 const r=(a,b)=>a+(b-a)*random(),pick=a=>a[(random()*a.length)|0]
 const Z=9.52
 export function frame(t,width,height,control={}){
-  let {turn=0,zoom=1,lift=0,breeze=0,magic=0,auto=1,orbit=0}=control
-  const u=t*tau/24,aspect=width/height, close=auto*smooth(3.2,7.9,t)*smooth(12.8,8.35,t)
-  const shot=control.shot
+  const {turn=0,magic=0,auto=1,shot}=control
+  const u=t*tau/24,aspect=width/height
+  const {close,gust,distance,scale,y,pan,pitch}=camera(t,control)
   const spin=shot?.yaw??u-.41*(sin(u-2.094395)+.8660254)+turn
-  const snow=auto*smooth(11.8,13.95,t)*smooth(16.7,14.0,t)
-  const gust=max(snow,breeze)
   const glint=max(magic,auto*smooth(14.9,18,t)*smooth(22.9,18.1,t))
   const chime=max(magic,auto*Math.exp(-((t-18)**2)/.26))
-  const aim=shot?V(shot.x,shot.y,0):V(.11*close*sin((t-8)*.9),4.97+lift+(control.offset??0)*(1-close)+.095*sin(u*2)+close*(.13+.50*Math.tanh((t-8)*.9)),0)
-  const span=shot?.span??max(control.minSpan??12.35,8.14/aspect)*mix(1+.025*sin(3*u)+.034*gust,.322,close)/zoom
+  const aim=shot?V(shot.x,shot.y,0):V(pan,4.97+y+(control.offset??0)+.095*sin(u*2),0)
+  // Physically move through the foreground on the wide shot. Once at the
+  // tree, use the lens to frame the detail without clipping nearby snow.
+  const span=shot?.span??max(control.minSpan??12.35,8.14/aspect)*scale/distance
   const cam=new T.PerspectiveCamera(2*Math.atan(span/42)*180/PI,aspect,.2,100)
-  cam.position.copy(aim).add(V(0,shot?.eye??1.15+.47*sin(u)-1.6*close+orbit,21))
+  cam.position.copy(aim).add(V(0,shot?.eye??1.15+.47*sin(u)+pitch+.8*(distance-1),21*distance))
   cam.lookAt(aim);cam.updateMatrixWorld()
   let vp=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
   return Float32Array.from([...vp.elements,...cam.matrixWorldInverse.elements,...new T.Matrix4().makeRotationY(spin).elements,
@@ -36,7 +37,7 @@ class Stream{
  get data(){return this.ar.subarray(0,this.n)}
  get count(){return this.n/this.stride}
 }
-export function makeWorld(detail=1){
+export function makeWorld(detail=1,mobile=false){
  seed=4780007
  const passes=[]
  function layer(vs,fs,attrs=[],data=[],idx=[],mode=0,blend=0,depth=1,target=0){
@@ -348,6 +349,18 @@ export function makeWorld(detail=1){
  for(let i=0;i<12;i++)for(let j=0;j<183*detail;j++){
    const t=random()
    point(V(.43*t,-.84+.458*t,i/3),r(.005,.017),0xffdf81,.76,18,random(),0,t,dust)
+ }
+ if(mobile){
+   // Floating foreground snow and distant, low reflections in the wide shot.
+   // Append last so the existing seeded arrangement is unchanged.
+   for(let i=0;i<255;i++){
+     const p=V(r(-7,7),random(),r(12.5,18.4))
+     point(p,r(.011,.041),pick([0xe6f8ff,0xb4ceff,0xffe4b8]),r(.12,.61),10,random(),random(),1,dust)
+   }
+   for(let i=0;i<580;i++){
+     const z=r(.1,18.6)
+     point(V(r(-7.8,7.8),r(.05,.15),z),r(.012,.053),pick([0x74bfff,0xffd194,0xb8ddff]),r(.045,.53),9,random(),0,1,dust)
+   }
  }
  layer(S.leaf,S.leafFrag,[4,4,3],pine.data)
  layer(S.obj,S.objFrag,[3,3,3,3],solid.data,indices)

@@ -55,6 +55,9 @@ float noise(vec2 p){
 void main(){
  vec2 st=(uv-.5)*res/density;
  vec2 base=(uVP*vec4(0.,0.,0.,1.)).xy/(uVP*vec4(0.,0.,0.,1.)).w*res*.5/density;
+ float pull=smoothstep(21.,31.1,eye.z);
+ // Ground and clouds stay anchored to the tree as the phone camera advances.
+ st*=eye.z/21.;base*=eye.z/21.;
  vec2 v=st-base;
  float h=v.y;
  vec3 dark=vec3(.002,.0035,.012);
@@ -76,6 +79,14 @@ void main(){
  sky*=.46+.54*smoothstep(.04,.47,length(g*vec2(.9,1.6)));
  float haze=exp(-sq((h-.19)*2.1)-sq(st.x*.35));
  sky+=haze*vec3(.02,.027,.039)*(.35+.64*nf);
+ if(pull>.001){
+   float veil=exp(-sq((st.y-3.2+.32*st.x+.86*cloud)/4.65));
+   sky+=pull*(.39+.61*cloud)*veil*mix(vec3(.022,.006,.047),vec3(.004,.034,.070),smoothstep(-6.,5.,st.x));
+   // Fragments of warm reflected light below the tree, broken up by the snow.
+   float pool=exp(-sq(st.x/(1.8+.16*abs(h)))-sq((h+2.45)/3.65));
+   float shine=pow(sat(nf+.12),3.);
+   sky+=pull*(vec3(.149,.071,.028)*shine*pool+vec3(.007,.014,.036)*nf*exp(-sq((h+1.6)/5.)));
+ }
  frag=vec4(sky,0.);
 }`
 export const leaf=globals+`
@@ -235,9 +246,18 @@ void main(){
    if(kind==14)amp*=.62;
  }else if(kind==9){
    amp*=.1+sq(tw)*.9;
+   if(info.w>.5)amp*=smoothstep(21.,30.,eye.z);
    amp*=smoothstep(.38,2.81,length(p.xz));
    p.y+=.082*tw;
  }else if(kind==10){
+   float pull=smoothstep(21.,30.,eye.z);
+   if(info.w>.5){
+     amp*=pull;
+     size*=1.27;
+   }else{
+     size*=1.+.43*pull;
+     amp*=1.+.27*pull;
+   }
    float y=fract(p.y-loopT/TAU*(1.+floor(2.38*rand)));
    p.y=y*17.;
    p.x+=.71*sin(seed*347.+2.*loopT+y*5.)+.23*cos(3.*loopT+rand*25.);
