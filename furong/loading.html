@@ -1,0 +1,69 @@
+<div id="loading">
+ <div class="delivery">
+  <svg class="mail" viewBox="0 0 288 176" aria-hidden="true">
+   <defs>
+    <linearGradient id="stationery" x1=".2" y1="0" x2=".65" y2="1">
+     <stop stop-color="#fff7e2"/><stop offset="1" stop-color="#edc992"/>
+    </linearGradient>
+    <linearGradient id="flap" x2=".12" y2="1">
+     <stop stop-color="#fffcf0"/><stop offset="1" stop-color="#ffeac2"/>
+    </linearGradient>
+    <path id="pine" d="M0 0Q-2-22-12-43M-1-8l-9-5m8 1 5-10m-6 5-12-6m11 1 3-11m-5 6-10-6m9 2v-9m-10 2 8 3" stroke-linecap="round" fill="none"/>
+   </defs>
+   <g color="#ffda87" class="glints">
+    <use href="#spark" transform="translate(45 68) scale(.86)"/>
+    <use href="#spark" transform="translate(59 54) scale(.38)"/>
+    <use href="#spark" transform="translate(235 121) scale(.9)"/>
+    <use href="#spark" transform="translate(246 106) scale(.38)"/>
+    <use href="#spark" transform="translate(122 23) scale(.57)"/>
+    <use href="#spark" transform="translate(28 119) scale(.29)"/>
+    <use href="#spark" transform="translate(247 46) scale(.55)"/>
+   </g>
+   <g fill="#ffdda2">
+    <circle cx="37" cy="88" r="1"/><circle cx="72" cy="32" r="1.4"/><circle cx="152" cy="14" r=".9"/>
+    <circle cx="251" cy="75" r="1.3"/><circle cx="225" cy="94" r="1"/><circle cx="67" cy="136" r="1.4"/>
+   </g>
+   <g class="parcel">
+    <g transform="translate(144 96) rotate(-7)">
+     <g transform="translate(43 -37)">
+      <use href="#pine" stroke="#81ad92" stroke-width="2.2" transform="rotate(8)"/>
+      <use href="#pine" stroke="#e4bd77" stroke-width="1.7" transform="rotate(74) scale(.96)"/>
+      <use href="#pine" stroke="#5f9b78" stroke-width="2" transform="rotate(42) scale(1.03)"/>
+      <g fill="url(#ruby)"><circle cx="5" cy="-17" r="5.2"/><circle cx="15" cy="-16" r="4.4"/><circle cx="10" cy="-9" r="5.1"/></g>
+     </g>
+     <rect x="-71" y="-45" width="142" height="90" rx="4" fill="url(#stationery)" stroke="#ebb570" stroke-width="1.6"/>
+     <path d="M-70 43-6-4Q0-8 6-4L70 43Q70 45 66 45H-66Q-70 45-70 43Z" fill="url(#flap)" stroke="#c48b51" stroke-width="1.1"/>
+     <path d="M-70-40-8 14Q0 19 8 14L70-40Z" fill="#b17032" opacity=".24"/>
+     <path d="M-70-42-7 9Q0 14 7 9L70-42Q69-45 65-45H-65Q-69-45-70-42Z" fill="url(#flap)" stroke="#dcad70" stroke-width="1.3"/>
+     <rect x="-65" y="-39" width="130" height="78" rx="2" stroke="#cc9454" stroke-width=".8" fill="none" stroke-dasharray="3 3"/>
+     <g transform="translate(0 8)">
+      <circle cy="2" r="18" fill="#884629" opacity=".22"/>
+      <path d="M0-19C5-18 9-22 13-15S20-11 19-4 22 4 17 10 14 17 7 18 0 22-6 19-14 18-17 11-22 5-20-2-21-9-15-14-12-19 0-19Z" fill="url(#ruby)"/>
+      <circle r="15" fill="#a01e26" stroke="#f79b69" stroke-width="1.2"/>
+      <circle r="13.2" fill="none" stroke="#7d111a" stroke-width="1.4"/>
+      <use href="#goldstar" transform="translate(0 .6) scale(.55)"/>
+     </g>
+    </g>
+   </g>
+  </svg>
+  <div id="loadingText" role="status">正在为小林点亮圣诞树</div>
+  <div id="loadMeter" role="progressbar" aria-label="贺卡加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5">
+   <div class="track"><div id="lit"><svg viewBox="-10 -12 20 24" aria-hidden="true"><use href="#spark"/></svg></div></div>
+   <span id="percent">5%</span>
+  </div>
+  <button id="retry" hidden>重新打开</button>
+ </div>
+</div>
+<script>
+// This small bootstrap runs before the embedded poster, soundtrack and app arrive.
+window.cardProgress=(()=>{
+ const meter=document.getElementById('loadMeter'),percent=document.getElementById('percent'),lit=document.getElementById('lit')
+ let current=5
+ return value=>{
+  if(value<=current)return
+  current=value
+  meter.setAttribute('aria-valuenow',value)
+  lit.style.width=percent.textContent=value+'%'
+ }
+})()
+</script>

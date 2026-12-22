@@ -1,6 +1,6 @@
 import {phoneView} from './camera.mjs'
-import {makeWorld,frame} from './scene.mjs'
-export function display(canvas){
+import {worldSteps,frame} from './scene.mjs'
+export async function display(canvas,progress=()=>{}){
  const g=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance',depth:false})
  if(!g)throw Error('WebGL 2')
  const phone=phoneView(innerWidth,innerHeight,matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0)
@@ -8,6 +8,7 @@ export function display(canvas){
  const format=half?g.RGBA16F:g.RGBA8
  const samples=g.getInternalformatParameter(g.RENDERBUFFER,format,g.SAMPLES)
  const msaa=(phone&&samples.find(x=>x===2))||samples.find(x=>x<=4)||0
+ await progress(38)
  const pre='#version 300 es\nprecision highp float;\nprecision highp int;\n'
  const shader=(type,source)=>{
    const s=g.createShader(type);g.shaderSource(s,pre+source);g.compileShader(s)
@@ -34,7 +35,18 @@ export function display(canvas){
    }
    return {prog,matrices,touch:g.getUniformLocation(prog,'uTouch'),vao,target,blend,depth,mode:[g.TRIANGLES,g.POINTS,g.LINES][mode],n:idx.length||(stride?data.length/stride:3),indexed:idx.length>0}
  }
- const passes=makeWorld(phone?.58:1,phone).map(compile)
+ const steps=worldSteps(phone?.58:1,phone)
+ let step=steps.next()
+ while(!step.done){
+   await progress(38+Math.round(36*step.value))
+   step=steps.next()
+ }
+ await progress(74)
+ const layers=step.value,passes=[]
+ for(const layer of layers){
+   passes.push(compile(layer))
+   await progress(74+Math.round(16*passes.length/layers.length))
+ }
  let W=0,H=0,quality=1,resources=[],targets=[],draw
  const resource=(kind)=>{const x=g['create'+kind]();resources.push([kind,x]);return x}
  function resize(){

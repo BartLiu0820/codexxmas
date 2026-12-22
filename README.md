@@ -6,6 +6,8 @@
 
 ## 读信与许愿
 
+打开贺卡时，信封下方会显示金色进度条。百分比根据封面与配乐读取、圣诞树生成、灯光处理和首帧绘制等阶段估算。画面就绪后，信封淡出，露出贺卡。加载失败时可点「重新打开」重试。
+
 封面从安静的雪夜开始。轻触画面或点「拆开圣诞信」开启音乐。在信末点「许个愿」，金色的太阳神鸟会在树顶展开。许愿特效结束后，镜头会自动推近，再慢慢拉回全景。随时点「停止运镜」或直接拖动、缩放，就能保留当前视角，继续听音乐、看飘雪。点左上角「返回贺卡」可以再次读信。
 
 | 操作 | 效果 |
@@ -66,6 +68,7 @@ MOBILE=1 DPR=2 node job.mjs 780 1688 4 .58 0 4 8
 
 | 文件 | 内容 |
 | --- | --- |
+| [loading.html](furong/loading.html) · [loading.css](furong/loading.css) | 信封、加载进度与失败重试 |
 | [app.html](furong/app.html) · [card.css](furong/card.css) · [card-art.svg](furong/card-art.svg) | 祝福和信件、横竖屏与打印排版、挂饰和邮戳 |
 | [scene.mjs](furong/scene.mjs) · [panda.mjs](furong/panda.mjs) · [shaders.mjs](furong/shaders.mjs) | 程序化松针、挂饰、材质、粒子和灯光 |
 | [camera.mjs](furong/camera.mjs) | 手机端的远景、镜头推进、循环衔接和手势接管 |

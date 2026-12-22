@@ -48,7 +48,7 @@ for(const [w,h] of [[320,568],[390,844],[430,932],[768,1024],[844,390],[1440,900
 }
 const G=globalThis
 Object.assign(G,{camera,cardView,viewSize,phoneView,limitLift,liteZoom})
-G.document={body:{classList:{toggle(k,val){this[k]=val},add(){},remove(){}}},hidden:false,addEventListener(k,f){this[k]=f},getElementById(id){return buttons[id]}}
+G.document={body:{classList:{toggle(k,val){this[k]=val},add(k){this[k]=true},remove(k){this[k]=false}}},hidden:false,addEventListener(k,f){this[k]=f},getElementById(id){return buttons[id]}}
 G.window=G
 const events={}
 G.innerWidth=390;G.innerHeight=844;G.matchMedia=()=>({matches:false});G.addEventListener=(key,fn)=>{events[key]=fn}
@@ -71,10 +71,19 @@ G.AudioContext=class {
  createOscillator(){return {frequency:{},connect(){},start(){notes++},stop(){}}}
 }
 function el(){return {classList:{toggle(){},add(){},remove(){}},style:{},addEventListener(k,f){this['on'+k]=f},setAttribute(k,v){this[k]=String(v)},getAttribute(k){return this[k]},setPointerCapture(){},focus(){},showModal(){this.open=true},close(){this.open=false}}}
-let buttons=Object.fromEntries('stage guide song sound play auto autoLabel full wish fx home open close letter makeWish save loading'.split(' ').map(k=>[k,el()]))
+let buttons=Object.fromEntries('stage guide song sound play auto autoLabel full wish fx home open close letter makeWish save loading retry loadMeter loadingText'.split(' ').map(k=>[k,el()]))
 const {stage,sound,song,play,auto,wish,letter}=buttons
 Object.assign(song,{paused:true,currentTime:0,readyState:4,play(){plays++;if(!allowed)return Promise.reject({name:'NotAllowedError'});this.paused=false;this.onplaying();return Promise.resolve()},pause(){this.paused=true;this.onpause()}})
-G.display=()=>({render(t,c){renders.push({...c,t})},reduce(){}})
+const startup=[]
+G.cardProgress=value=>{
+ assert(!document.body.classList.ready)
+ if(value===100)assert(renders.length>0,'complete only after drawing the first frame')
+ startup.push(value)
+}
+G.display=async(canvas,progress)=>{
+ for(const value of [38,52,74,90])await progress(value)
+ return {render(t,c){renders.push({...c,t})},reduce(){}}
+}
 G.makeTouchFX=()=>({burst(...args){taps.push(args)},clear(){}})
 G.makeMusic=makeMusic
 const s=fs.readFileSync('app.mjs','utf8').replace(/^import .*$/gm,'')
@@ -88,7 +97,12 @@ function frames(n){
  }
 }
 function tap(x,y){send('down',x,y);send('up',x,y)}
-update();await Promise.resolve()
+for(let i=0;i<12&&!document.body.classList.ready;i++){
+ update(now+=16.67)
+ await new Promise(resolve=>setImmediate(resolve))
+}
+assert.deepEqual(startup,[35,38,52,74,90,92,96,100])
+assert(document.body.classList.ready)
 assert.equal(plays,0);assert(document.body.classList['needs-audio'])
 frames(20)
 assert.equal(renders.at(-1).cover,1)

@@ -9,9 +9,6 @@ const from=(a,r,y)=>V(sin(a)*r,y,cos(a)*r)
 const dir=(a,y)=>from(a,1,y).normalize()
 const sat=x=>min(1,max(0,x)), smooth=(a,b,x)=>{x=sat((x-a)/(b-a));return x*x*(3-2*x)}
 const mix=(a,b,t)=>a+t*(b-a)
-let seed
-function random(){let n=seed=seed+0x6D2B79F5|0;n=Math.imul(n^n>>>15,1|n);n^=n+Math.imul(n^n>>>7,61|n);return ((n^n>>>14)>>>0)/4294967296}
-const r=(a,b)=>a+(b-a)*random(),pick=a=>a[(random()*a.length)|0]
 const Z=9.52
 export function frame(t,width,height,control={}){
   const {turn=0,magic=0,auto=1,shot}=control
@@ -45,7 +42,19 @@ class Stream{
  get count(){return this.n/this.stride}
 }
 export function makeWorld(detail=1,mobile=false){
- seed=4780007
+ // Offline rendering consumes the same geometry without waiting for UI frames.
+ const steps=worldSteps(detail,mobile)
+ let step=steps.next()
+ while(!step.done)step=steps.next()
+ return step.value
+}
+
+// Each yield reports a completed fraction of the geometry work. Keep the
+// random sequence local so that suspending a build cannot alter its layout.
+export function* worldSteps(detail=1,mobile=false){
+ let seed=4780007
+ function random(){let n=seed=seed+0x6D2B79F5|0;n=Math.imul(n^n>>>15,1|n);n^=n+Math.imul(n^n>>>7,61|n);return ((n^n>>>14)>>>0)/4294967296}
+ const r=(a,b)=>a+(b-a)*random(),pick=a=>a[(random()*a.length)|0]
  const passes=[]
  function layer(vs,fs,attrs=[],data=[],idx=[],mode=0,blend=0,depth=1,target=0){
    passes.push({vs,fs,attrs,data:data instanceof Float32Array?data:new Float32Array(data),idx:new Uint32Array(idx),mode,blend,depth,target})
@@ -127,6 +136,7 @@ export function makeWorld(detail=1,mobile=false){
  const used=[]
  function reserve(p,w){if(used.some(([q,t])=>p.distanceToSquared(q)<(t+w)**2))return false;used.push([p,w]);return true}
  const doll=panda()
+ yield .03
  for(let [a,y,s] of [[-.33,3.12,.84],[-(tau/3-.41*.8660254)+.022,5.00,.78],[2.18,3.87,.82]]){
    const p=from(a,profile(y)+.071,y)
    reserve(p,.66*s)
@@ -138,6 +148,7 @@ export function makeWorld(detail=1,mobile=false){
    rod(branch,q,.016,0x4c4527,.05,5);fasteners.push([branch,q,1.06])
    ell(q,.027,.028,.027,0xffcc77,.72,.24,2)
  }
+ yield .07
  function blossom(p,a,s){
    const mat=new T.Matrix4().makeRotationFromEuler(new T.Euler(r(-.27,.16),a,r(-.6,.6),'YXZ')).setPosition(p)
    const world=(x,y,z)=>V(x*s,y*s,z*s).applyMatrix4(mat)
@@ -174,7 +185,9 @@ export function makeWorld(detail=1,mobile=false){
      if(reserve(p,w*1.13)){blossom(p,a,w);break}
      a+=.63
    }
+   if((i+1)%8===0)yield .07+.07*(i+1)/31
  }
+ yield .14
  for(let i=0;i<118;i++){
    let y=1.13+7.24*pow(random(),1.55),a=i*2.4
    const w=r(.072,.147)*mix(1,.67,smooth(5.4,8.6,y))
@@ -186,7 +199,9 @@ export function makeWorld(detail=1,mobile=false){
      }
      a+=.8
    }
+   if((i+1)%30===0)yield .14+.06*(i+1)/118
  }
+ yield .20
  // Fir boughs fork into asymmetrical sprays, each needle has a lit tip and tapered blade.
  mesh(new T.CylinderGeometry(.047,.235,8.93,18,5).translate(0,4.46,0),0x57261d,.15,.75,5)
  const core=V(0,1,0)
@@ -217,8 +232,9 @@ export function makeWorld(detail=1,mobile=false){
      if(random()<.018*level/detail)point(tip,r(.005,.027),pick([0xc8fff3,0xffebba,0x9df5f2,0xa3ffa6]),r(.25,2.6),3,phase)
    }
  }
- for(let tier=0;tier<18;tier++){
-   const h=tier/17,baseY=1.21+7.59*(1-pow(1-h,1.14)),n=Math.round(6+15*pow(1-h,.79))
+ const tiers=18
+ for(let tier=0;tier<tiers;tier++){
+   const h=tier/(tiers-1),baseY=1.21+7.59*(1-pow(1-h,1.14)),n=Math.round(6+15*pow(1-h,.79))
    const angle=tier*2.4
    for(let i=0;i<n;i++){
      const a=angle+(i+r(-.31,.31))*tau/n,y=baseY+r(-.117,.117)*(1-.5*h)
@@ -246,6 +262,11 @@ export function makeWorld(detail=1,mobile=false){
      const last=bow(1.02)
      spray(bow(.9),last,.89,1,light*1.32)
      if(i%2===0){point(last,.036,0xffdb76,4.5);if(i%4===0)flare(last,.235,0xffcf79,1.65,1)}
+     // Lower tiers have both more branches and longer sprays of needles.
+     if((i+1)%4===0||i+1===n){
+       const fraction=(tier+(i+1)/n)/tiers
+       yield .20+.68*(1-pow(1-fraction,2.5))
+     }
    }
  }
  spray(V(0,8.35,0),V(0,9.14,0),.9,.99,1)
@@ -262,6 +283,7 @@ export function makeWorld(detail=1,mobile=false){
    }
  }
  seed=seedAfterTree
+ yield .90
  // Gold star with a four-bird, twelve-ray solar filigree. The crown faces the viewer.
  function top(x,y,z=0){return V(x,Z+y,z)}
  function polar(a,r,z=0){return top(r*sin(a),r*cos(a),z)}
@@ -294,6 +316,7 @@ export function makeWorld(detail=1,mobile=false){
  point(top(0,0,.31),.241,0xffda7b,4.1,4,.53)
  point(top(0,0,.32),2.38,0xffe8ac,3.3,5,.13)
  point(top(0,0,-.14),2.8,0xffab33,.105,6,.53)
+ yield .92
  // Silk-like river of light. Individual luminous grains run on intertwined helices.
  for(let i=0;i<Math.floor(39000*detail);i++){
    const u=random(),v=random(),a=r(0,tau),scatter=v<.17?r(.76,2.09):v<.42?r(.16,.85):r(.008,.25)
@@ -310,6 +333,7 @@ export function makeWorld(detail=1,mobile=false){
    point(V(t,.19*j-.19,.19*j-.19),.018+.006*(j%2),[0xffc467,0xffeeae,0xffbc9e][j],j===1?.64:.32,14,.134+.333*j,j,0,dust)
    if(j===1&&i%4===0)point(V(t,0,0),.175,0xffc675,.052,15,.34,j,0,dust)
  }
+ yield .96
  // Winter dust, bokeh, and pools of reflected light.
  for(let i=0;i<6600*detail;i++){
    const a=r(0,tau),dist=.2+pow(random(),1.24)*13
@@ -337,6 +361,7 @@ export function makeWorld(detail=1,mobile=false){
    point(V(j,0,0),.647,0xffebc8,3.3,16,.29*j,.0,0,dust)
    point(V(j,0,0),.191,0xffbc52,5.,17,.29*j,.0,0,dust)
  }
+ yield .98
  // Four solar birds unfold in the air, drawn in points of gold.
  for(let i=0;i<4;i++){
    // Radius contours, measured relative to each arc.

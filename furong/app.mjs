@@ -249,7 +249,7 @@ addEventListener('resize',()=>{fitScreen();changes=1;state.ripple=null;fingers.c
 addEventListener('focusin',reveal)
 window.visualViewport?.addEventListener('resize',()=>{changes=1})
 addEventListener('keydown',e=>{
- if(letter.open||!scene)return
+ if(letter.open||!ready)return
  reveal()
  if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return
  if(e.key==='Escape'&&!cover){home.click();return}
@@ -268,11 +268,25 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){fx.clear();fingers.clear();state.ripple=null}
  music.sync()
 })
-stage.addEventListener('webglcontextlost',event=>{event.preventDefault();body.classList.remove('ready');by('loading').textContent='正在恢复画面…'})
-stage.addEventListener('webglcontextrestored',()=>location.reload())
+let ready=false
+function interruptLoading(message){
+ ready=false
+ if(letter.open)letter.close()
+ body.classList.remove('ready')
+ by('loadingText').textContent=message
+ by('loadMeter').hidden=true
+ by('retry').hidden=false
+}
+by('retry').onclick=()=>location.reload()
+stage.addEventListener('webglcontextlost',event=>{
+ event.preventDefault()
+ if(ready&&!lite)interruptLoading('正在恢复画面…')
+})
+stage.addEventListener('webglcontextrestored',()=>{if(!lite)location.reload()})
 const spin=t=>{const a=t*Math.PI/12;return a-.41*(Math.sin(a-2.094395)+.8660254)}
 let perfTime=0,perfCount=0,reductions=0
 function tick(now){
+ if(!ready)return
  const dt=prev?Math.min(.25,(now-prev)/1000):0
  prev=now
  if(document.hidden){requestAnimationFrame(tick);return}
@@ -312,25 +326,43 @@ function tick(now){
  }
  requestAnimationFrame(tick)
 }
+// Yield after a frame's worth of work, not once per branch or shader.
+let lastPaint=0
+async function progress(value,paint=false){
+ window.cardProgress(value)
+ if(paint||performance.now()-lastPaint>=14){
+   await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+   lastPaint=performance.now()
+ }
+}
 async function start(){
  try{
+   await progress(35,true)
    try{
-     scene=display(stage)
+     scene=await display(stage,progress)
+     await progress(92,true)
      scene.render(0,state)
    }catch(error){
      console.warn('使用轻量飘雪模式',error)
      lite=true
      stage.setAttribute('aria-label','成都圣诞树飘雪，轻触播放音符和星光，许愿后拖动平移，双指缩放')
      const poster=by('back')
+     await progress(68,true)
      if(!poster.complete)await poster.decode()
+     if(!poster.naturalWidth)throw Error('无法读取圣诞树封面')
      scene=snowfall(stage,poster)
+     await progress(93,true)
      scene.render(0,state)
    }
-   labels();body.classList.add('ready')
+   await progress(96,true)
+   await document.fonts?.ready
+   labels()
    music.sync()
+   window.cardProgress(100)
+   ready=true;body.classList.add('ready')
    requestAnimationFrame(tick)
  }catch(e){
-   console.error(e);body.classList.add('error');by('loading').textContent='请在浏览器中重新打开动画'
+   console.error(e);interruptLoading('贺卡没能打开，请再试一次')
  }
 }
-requestAnimationFrame(()=>setTimeout(start,0))
+start()

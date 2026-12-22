@@ -11,7 +11,10 @@
 </head>
 <body class="cover">
 %%ART%%
+%%LOADER%%
+<noscript><style>#loading,header,#open{display:none}#back{opacity:1}</style></noscript>
 <img id="back" alt="" src="data:image/jpeg;base64,%%COVER%%">
+<script>window.cardProgress(12)</script>
 <canvas id="stage" aria-label="成都的圣诞树，挂着芙蓉花和熊猫。拖动旋转，滚轮或双指缩放，轻点奏响星光。"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 <main id="card">
@@ -45,8 +48,6 @@
  </button>
  <button id="full" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
 </header>
-<div id="loading" role="status">正在点亮圣诞树…</div>
-<noscript><style>#loading,header,#open{display:none}#back{opacity:1}</style></noscript>
 <div id="guide" role="status"></div>
 <footer>
  <nav aria-label="圣诞树互动">
@@ -71,5 +72,6 @@
  </div>
 </dialog>
 <audio preload="auto" playsinline id="song" loop src="data:audio/mpeg;base64,%%SONG%%"></audio>
+<script>window.cardProgress(27)</script>
 <script>%%APP%%</script>
 </body></html>
